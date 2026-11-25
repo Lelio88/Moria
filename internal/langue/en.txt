@@ -1,1 +1,4 @@
 # English translation. Missing keys fall back to French.
+prefixe.faim "Hungry "
+prefixe.soif "Thirsty "
+eau.plouf "Splash! "

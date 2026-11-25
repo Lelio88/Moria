@@ -1,0 +1,167 @@
+package jeu
+
+import "github.com/Lelio88/moria/internal/hasard"
+
+// Etage est un niveau tel que la partie le garde : terrain, cases découvertes et état
+// propre. Les niveaux sont persistants (regles/01 §2.6) : on les retrouve tels quels.
+type Etage struct {
+	*Niveau
+	vu             [Hauteur + 1][Largeur + 1]bool
+	Cartographie   bool // parchemin topographique : structure montée en vert
+	EauEmpoisonnee bool
+}
+
+// Vu dit si la case a été découverte.
+func (e *Etage) Vu(p Position) bool {
+	return DansLaCarte(p) && e.vu[p.Y][p.X]
+}
+
+// Partie est une partie en cours. Toute l'aléa vient du générateur reçu : une graine et une
+// suite de commandes rejouent toujours la même partie.
+//
+// Le déroulé suit la boucle de l'original (0xF5F2, regles/05 §4.1) : chaque appel à
+// Appliquer est une lecture de commande ; la partie avance ensuite seule (paralysie, repos
+// après un escalier) jusqu'à la commande suivante.
+type Partie struct {
+	g         *hasard.Generateur
+	Joueur    Joueur
+	etages    [NiveauMax + 1]*Etage
+	Courant   int
+	ecritures []Ecriture
+	fin       *Fin
+	// visibles marque les cases éclairées à la dernière découverte (monstres affichés).
+	visibles [Hauteur + 1][Largeur + 1]bool
+	// bonusEnAttente : le joueur accéléré a une seconde commande dans ce tour.
+	bonusEnAttente bool
+	// reposAuto : le tour suivant un escalier est un repos sans touche (ds:B914).
+	reposAuto bool
+}
+
+// NouvellePartie reproduit 0x48B7 : création du héros, niveau 1, placement (0xEED5).
+// La création doit être valide (Creation.Valide).
+func NouvellePartie(g *hasard.Generateur, c Creation) *Partie {
+	p := &Partie{g: g, Joueur: nouveauJoueur(c)}
+	p.entrer(1)
+	p.Joueur.Position = p.positionDeDepart()
+	p.avancer()
+	return p
+}
+
+// Etage renvoie le niveau courant.
+func (p *Partie) Etage() *Etage { return p.etages[p.Courant] }
+
+// Visible dit si la case est éclairée en ce moment (là où l'on voit les monstres).
+func (p *Partie) Visible(q Position) bool {
+	return DansLaCarte(q) && p.visibles[q.Y][q.X]
+}
+
+// SortieVisible dit si l'escalier de montée du niveau 1 se voit : il n'apparaît qu'avec le
+// Silmaril (regles/01 §2.7).
+func (p *Partie) SortieVisible() bool { return p.possedeSilmaril() }
+
+// possedeSilmaril est vrai quand le sac contient un Silmaril ; complété avec les objets.
+func (p *Partie) possedeSilmaril() bool { return false }
+
+// entrer reproduit 0x1A1A : le niveau est généré à la première visite seulement.
+func (p *Partie) entrer(n int) {
+	if p.etages[n] == nil {
+		p.etages[n] = &Etage{Niveau: GenererNiveau(p.g, n)}
+	}
+	p.Courant = n
+}
+
+// positionDeDepart tire une salle du niveau 1 comme 0xEED5. Correction de regles/01 B9 :
+// l'original ne testait rien (départ sur l'eau, une trappe ou la sortie) ; on retire
+// jusqu'à une salle de sol libre.
+func (p *Partie) positionDeDepart() Position {
+	for {
+		q := Position{Y: (p.g.Intn(lignesDeSalles) + 1) * 2}
+		q.X = (p.g.Intn(sallesParLigne) + 1) * 2
+		if p.Etage().Carte.A(q) == Sol {
+			return q
+		}
+	}
+}
+
+// TypeCommande est une action du joueur (regles/05 §4.2).
+type TypeCommande uint8
+
+// Commandes du joueur. L'affichage traduit les touches (remappables) en commandes et
+// demande lui-même les confirmations (« Vous désirez vraiment … ? »).
+const (
+	CmdDeplacer TypeCommande = iota
+	CmdAttendre
+	CmdDescendre
+	CmdMonter
+	CmdSuicider
+	CmdAbandonner
+)
+
+// Direction d'un déplacement, numérotée comme l'original : 1 bas, 2 gauche, 3 droite, 4 haut.
+type Direction int
+
+// Les quatre directions.
+const (
+	Bas Direction = iota + 1
+	Gauche
+	Droite
+	Haut
+)
+
+// vecteurs de direction lus dans MORIA4.DON (regles/01 §1.4), en (dy, dx).
+var vecteurs = [...]Position{Bas: {1, 0}, Gauche: {0, -1}, Droite: {0, 1}, Haut: {-1, 0}}
+
+// Commande est une commande du joueur.
+type Commande struct {
+	Type      TypeCommande
+	Direction Direction
+}
+
+// Deplacer construit la commande de déplacement.
+func Deplacer(d Direction) Commande { return Commande{Type: CmdDeplacer, Direction: d} }
+
+// Appliquer exécute une commande puis fait avancer la partie jusqu'à la commande suivante.
+// Sans effet une fois la partie terminée.
+func (p *Partie) Appliquer(c Commande) {
+	if p.fin != nil {
+		return
+	}
+	if p.bonusEnAttente {
+		p.bonusEnAttente = false
+		p.lireCommande(c)
+		p.decouvrir()
+		p.finDuTour()
+		p.avancer()
+		return
+	}
+	if p.lireCommande(c) && !p.milieuDuTour() {
+		return
+	}
+	p.avancer()
+}
+
+// lireCommande reproduit 0xF020 ; elle dit si la commande a coûté un tour.
+func (p *Partie) lireCommande(c Commande) bool {
+	p.effacerLigne()
+	if p.Joueur.Int < 1 {
+		p.terminer(CauseFolie)
+		return false
+	}
+	switch c.Type {
+	case CmdDeplacer:
+		return p.deplacer(c.Direction)
+	case CmdAttendre:
+		return true
+	case CmdDescendre:
+		p.descendre()
+		return true
+	case CmdMonter:
+		p.monter()
+		return true
+	case CmdSuicider:
+		p.terminer(CauseLassitude)
+	case CmdAbandonner:
+		p.terminer(CauseAbandon)
+	}
+	return false
+}

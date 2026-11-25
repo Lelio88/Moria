@@ -1,1 +1,4 @@
 # Textes français écrits en dur dans MORIA4.COM, et textes propres au remaster.
+prefixe.faim "Faim "
+prefixe.soif "Soif "
+eau.plouf "Plouf! "

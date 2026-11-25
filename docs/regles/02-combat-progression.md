@@ -440,7 +440,7 @@ vainqueurs (cause 'g') sont classés avant tous les morts, puis par or décroiss
    d'intelligence peuvent être nuls, négatifs ou > 44. Conséquences : Int ≤ 0 → « devenu
    fou » au premier tour ; Force 0 → mort d'épuisement au premier tour ; Force négative
    n'est jamais mortelle (test `= 0`) ; une Dex négative passe à `Random(Word)` et donne un
-   toucher quasi certain. Correction : chaque caractéristique ∈ [3 ; 18] (ou ≥ 1) et somme =
+   toucher quasi certain. **Corrigé** dans le remaster : chaque caractéristique ∈ [3 ; 18], somme =
    44, avec nouvelle saisie en cas d'erreur.
 4. **Pointeur d'arme nul lu** (0x8871, 0x8B1E, 0x8B35, 0x8B5C, 0x8B9D…) : contre Morgoth,
    Ungoliant, Sauron, Saroumane, Huorn, Balrog, Succube et dragons, le code lit

@@ -72,9 +72,14 @@ jeu d'origine.
 - **Déterminisme** : le cœur reçoit son `*hasard.Generateur` à la construction. Un test fixe la
   graine et vérifie un résultat exact.
   ```go
-  p := jeu.NouvellePartie(hasard.Nouveau(42), jeu.PreReglageOrigine)
+  p := jeu.NouvellePartie(hasard.Nouveau(42), jeu.Creation{Nom: "Aragorn", Standard: true})
   p.Appliquer(jeu.Deplacer(jeu.Haut))
+  for _, e := range p.Ecritures() { /* l'affichage résout e.Cle par internal/langue */ }
   ```
+- **Une commande = une lecture de touche de l'original** (0xF020). `Appliquer` joue la
+  commande puis fait avancer la partie seule (paralysie, repos après un escalier) jusqu'à la
+  suivante. La ligne de messages est une suite d'`Ecriture` (effacer, texte, nombre,
+  « -- encore -- ») que l'affichage rejoue dans l'ordre.
 - **Fidélité tracée** : une fonction qui reproduit une règle d'origine cite sa fiche et
   l'adresse du code machine en commentaire (ex. « regles/02, 0x8573 »).
 - **Bug corrigé = écart documenté** : la correction cite le numéro du bug de la fiche et a

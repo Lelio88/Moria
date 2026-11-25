@@ -552,8 +552,8 @@ niveau 15 avec 16516 pièces d'or …│`.
 18. **Mort qui ne coupe pas le tour** (hypothèse). Après `FinDePartie('b')` (0xF614), la boucle
     appelle encore `LitCommande` (une touche est lue sans effet) ; si `tour` reste vrai, les
     traitements de fin de tour (faim, anneau 'a'…) peuvent tuer une seconde fois et produire un
-    second écran de fin et une seconde insertion. Correction : sortir de la boucle dès
-    `enJeu = faux`.
+    second écran de fin et une seconde insertion. **Corrigé** dans le remaster : la
+    première fin compte et la partie ne bouge plus.
 
 ## À vérifier en jeu
 
