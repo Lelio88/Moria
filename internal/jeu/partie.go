@@ -9,6 +9,7 @@ type Etage struct {
 	vu             [Hauteur + 1][Largeur + 1]bool
 	Cartographie   bool // parchemin topographique : structure montée en vert
 	EauEmpoisonnee bool
+	Objets         []*Objet
 }
 
 // Vu dit si la case a été découverte.
@@ -34,14 +35,22 @@ type Partie struct {
 	// bonusEnAttente : le joueur accéléré a une seconde commande dans ce tour.
 	bonusEnAttente bool
 	// reposAuto : le tour suivant un escalier est un repos sans touche (ds:B914).
-	reposAuto bool
+	reposAuto        bool
+	sac              []*Objet
+	equipement       Equipement
+	ident            identification
+	lots             int  // dernier lot de flèches (ds:E533)
+	anneauUniqueCree bool // l'Anneau unique existe (ds:ABAF)
+	attente          Question
 }
 
 // NouvellePartie reproduit 0x48B7 : création du héros, niveau 1, placement (0xEED5).
 // La création doit être valide (Creation.Valide).
 func NouvellePartie(g *hasard.Generateur, c Creation) *Partie {
 	p := &Partie{g: g, Joueur: nouveauJoueur(c)}
+	p.kitDeDepart()
 	p.entrer(1)
+	p.tirerApparences()
 	p.Joueur.Position = p.positionDeDepart()
 	p.avancer()
 	return p
@@ -59,13 +68,12 @@ func (p *Partie) Visible(q Position) bool {
 // Silmaril (regles/01 §2.7).
 func (p *Partie) SortieVisible() bool { return p.possedeSilmaril() }
 
-// possedeSilmaril est vrai quand le sac contient un Silmaril ; complété avec les objets.
-func (p *Partie) possedeSilmaril() bool { return false }
-
 // entrer reproduit 0x1A1A : le niveau est généré à la première visite seulement.
 func (p *Partie) entrer(n int) {
 	if p.etages[n] == nil {
-		p.etages[n] = &Etage{Niveau: GenererNiveau(p.g, n)}
+		e := &Etage{Niveau: GenererNiveau(p.g, n)}
+		p.etages[n] = e
+		p.genererObjets(e)
 	}
 	p.Courant = n
 }
@@ -77,10 +85,15 @@ func (p *Partie) positionDeDepart() Position {
 	for {
 		q := Position{Y: (p.g.Intn(lignesDeSalles) + 1) * 2}
 		q.X = (p.g.Intn(sallesParLigne) + 1) * 2
-		if p.Etage().Carte.A(q) == Sol {
+		if p.Etage().Carte.A(q) == Sol && !p.occupee(q) {
 			return q
 		}
 	}
+}
+
+// occupee dit si une case du niveau courant porte un objet ou un monstre.
+func (p *Partie) occupee(q Position) bool {
+	return p.Etage().objetEn(q) != nil || p.monstreEn(q) != nil
 }
 
 // TypeCommande est une action du joueur (regles/05 §4.2).

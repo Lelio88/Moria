@@ -274,11 +274,6 @@ func (p *Partie) escalierEn(q Position) bool {
 // Points d'accroche complétés par les objets et les monstres.
 func (p *Partie) quitterNiveau()              {}
 func (p *Partie) rouiller()                   {}
-func (p *Partie) ramasser()                   {}
-func (p *Partie) verifierCharge()             {}
-func (p *Partie) nombreObjets() int           { return 0 }
-func (p *Partie) porteAmulette(int) bool      { return false }
-func (p *Partie) occupee(Position) bool       { return false }
 func (p *Partie) attaquer(*Monstre)           {}
 func (p *Partie) monstreEn(Position) *Monstre { return nil }
 

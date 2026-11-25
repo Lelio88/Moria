@@ -41,3 +41,5 @@ fiche.ca "C A         :"
 # Correction : l'aide d'origine inversait les flèches de 4 et 6.
 msg.319 " 4 ◄  mouvement vers la gauche de l'écran"
 msg.320 " 6 ►  mouvement vers la droite de l'écran"
+objet.parenthese " ("
+objet.parenthese_fin "/)"

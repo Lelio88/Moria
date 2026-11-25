@@ -72,6 +72,5 @@ func (p *Partie) eclairer(q Position) {
 	}
 }
 
-// porteAnneau et chargeDetection sont complétées avec les objets (regles/03 §4.3).
-func (p *Partie) porteAnneau(int) bool  { return false }
+// chargeDetection est complétée avec les anneaux (regles/03 §4.3).
 func (p *Partie) chargeDetection() bool { return false }

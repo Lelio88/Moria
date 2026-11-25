@@ -24,6 +24,7 @@ type Ecriture struct {
 	Type   TypeEcriture
 	Cle    langue.Cle
 	Nombre int
+	Brut   string
 }
 
 // Clés des textes que l'original écrit en dur dans l'exécutable (internal/langue/fr.txt).
@@ -78,4 +79,24 @@ func (p *Partie) msg(n int) {
 		return
 	}
 	p.texte(langue.Msg(n))
+}
+
+// Écritures propres au remaster, ajoutées après les précédentes.
+const (
+	// EcrLettre écrit la lettre de la ligne Nombre du sac : a..z puis A, B… (regles/03 §1.3).
+	EcrLettre TypeEcriture = iota + EcrEncore + 1
+	// EcrBrut écrit Brut tel quel (nom donné par le joueur).
+	EcrBrut
+)
+
+// LettreDuSac renvoie la lettre de la ligne k (1-based) du sac.
+func LettreDuSac(k int) rune {
+	if k <= 26 {
+		return rune('a' + k - 1)
+	}
+	return rune('A' + k - 27)
+}
+
+func (p *Partie) brut(s string) {
+	p.ecritures = append(p.ecritures, Ecriture{Type: EcrBrut, Brut: s})
 }

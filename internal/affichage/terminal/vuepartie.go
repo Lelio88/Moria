@@ -142,6 +142,10 @@ func (v *vuePartie) rejouer(ecritures []jeu.Ecriture) {
 			v.ajouter(v.a.texte(w.Cle))
 		case jeu.EcrNombre:
 			v.ajouter(fmt.Sprint(w.Nombre))
+		case jeu.EcrLettre:
+			v.ajouter(string(jeu.LettreDuSac(w.Nombre)))
+		case jeu.EcrBrut:
+			v.ajouter(w.Brut)
 		case jeu.EcrEncore:
 			v.ajouter(v.a.texte(langue.Msg(msgEncore)))
 			v.redessiner()
@@ -216,6 +220,9 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
 	}
 	vu := et.Vu(q) && (!j.A(jeu.EffetAmnesique) || p.Visible(q))
 	if vu {
+		if o := p.ObjetEn(q); o != nil {
+			return o.Glyphe(), Blanc
+		}
 		return terrain.Glyphe(), Blanc
 	}
 	if et.Cartographie && (terrain.EstMur() || terrain.EstCoin() || terrain == jeu.Escalier || terrain == jeu.Eau) {

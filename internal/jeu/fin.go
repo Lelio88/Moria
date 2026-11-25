@@ -50,6 +50,3 @@ func (p *Partie) terminer(c Cause) {
 	}
 	p.fin = &Fin{Cause: c, Niveau: niveau, Or: p.Joueur.Or + p.valeurAmulettes()}
 }
-
-// valeurAmulettes est la valeur des amulettes du sac ; complétée avec les objets.
-func (p *Partie) valeurAmulettes() int { return 0 }
