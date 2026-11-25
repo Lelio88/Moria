@@ -43,6 +43,9 @@ type Partie struct {
 	lots              int  // dernier lot de flèches (ds:E533)
 	anneauUniqueCree  bool // l'Anneau unique existe (ds:ABAF)
 	attente           Question
+	attenteCmd        TypeCommande              // commande qui a posé la question
+	tourDiffere       bool                      // la commande coûte un tour, compté après la réponse
+	bonusDiffere      bool                      // … et c'était la commande bonus d'un joueur accéléré
 	objetsEnAttente   [NiveauMax + 1][]*Objet   // posés à la génération du niveau
 	monstresEnAttente [NiveauMax + 1][]*Monstre // uniques posés à la génération
 	tues              [NbEspeces + 1]int        // tableau de chasse (ds:B9F5)
@@ -135,6 +138,8 @@ var vecteurs = [...]Position{Bas: {1, 0}, Gauche: {0, -1}, Droite: {0, 1}, Haut:
 type Commande struct {
 	Type      TypeCommande
 	Direction Direction
+	Lettre    rune   // réponse : lettre du sac, pièce (a h c g) ou doigt ('1'..)
+	Texte     string // réponse : nom donné
 }
 
 // Deplacer construit la commande de déplacement.
@@ -146,18 +151,63 @@ func (p *Partie) Appliquer(c Commande) {
 	if p.fin != nil {
 		return
 	}
-	if p.bonusEnAttente {
-		p.bonusEnAttente = false
-		p.lireCommande(c)
-		p.decouvrir()
-		p.finDuTour()
-		p.avancer()
+	if p.attente != AucuneQuestion {
+		if c.Type != CmdRepondre {
+			return
+		}
+		p.repondre(c)
+		if p.attente == AucuneQuestion && p.fin == nil {
+			p.reprendre(p.tourDiffere, p.bonusDiffere)
+		}
 		return
 	}
-	if p.lireCommande(c) && !p.milieuDuTour() {
+	bonus := p.bonusEnAttente
+	p.bonusEnAttente = false
+	tour := p.lireCommande(c)
+	if p.attente != AucuneQuestion {
+		p.tourDiffere, p.bonusDiffere = tour, bonus
+		return
+	}
+	p.reprendre(tour, bonus)
+}
+
+// reprendre finit le tour d'une commande, une fois ses questions répondues.
+func (p *Partie) reprendre(tour, bonus bool) {
+	switch {
+	case p.fin != nil:
+		return
+	case bonus && tour:
+		p.decouvrir()
+		p.finDuTour()
+	case bonus:
+		p.bonusEnAttente = true // commande gratuite : le joueur accéléré rejoue encore
+		return
+	case tour && !p.milieuDuTour():
 		return
 	}
 	p.avancer()
+}
+
+// repondre dispatche la réponse à la question en attente.
+func (p *Partie) repondre(c Commande) {
+	switch p.attente {
+	case QuestionObjet, QuestionAbandonForce:
+		p.repondreObjet(c.Lettre)
+	case QuestionPiece:
+		p.attente = AucuneQuestion
+		p.effacerLigne()
+		p.enleverPiece(c.Lettre)
+	case QuestionDoigt:
+		p.attente = AucuneQuestion
+		p.effacerLigne()
+		p.oterDuDoigt(int(c.Lettre - '0'))
+	case QuestionDirection:
+		p.attente = AucuneQuestion
+		p.diriger(c.Direction)
+	case QuestionNom:
+		p.attente = AucuneQuestion
+		p.nommerType(c.Texte)
+	}
 }
 
 // lireCommande reproduit 0xF020 ; elle dit si la commande a coûté un tour.
@@ -182,6 +232,23 @@ func (p *Partie) lireCommande(c Commande) bool {
 		p.terminer(CauseLassitude)
 	case CmdAbandonner:
 		p.terminer(CauseAbandon)
+	case CmdManger:
+		p.manger()
+		return true
+	case CmdBoire, CmdLire, CmdLaisser, CmdBrandir, CmdRevetir, CmdEnfiler, CmdBaguette, CmdLancer:
+		if c.Type == CmdLire && p.Joueur.A(EffetAveugle) {
+			return true // sous cécité, « l » ne fait rien (0xF342)
+		}
+		p.selection(c.Type)
+		return true
+	case CmdRenommer:
+		p.selection(c.Type)
+	case CmdEnlever:
+		p.enleverArmure()
+		return true
+	case CmdOterAnneau:
+		p.oterAnneau()
+		return true
 	}
 	return false
 }

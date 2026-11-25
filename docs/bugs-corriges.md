@@ -37,3 +37,10 @@ Une correction a toujours un test, qui échouerait avec le comportement d'origin
 | Maléfice de l'arme jamais vérifié | [03 B11](./regles/03-objets.md) | Une pièce portée maudite ne s'ôte pas, arme comprise | `TestKitDeDepart` |
 | Silmaril de Morgoth créé sans poids ni drapeaux | [03 B15](./regles/03-objets.md) | Objet initialisé | `TestUniques_toujours_sur_une_salle_joignable` |
 | Anneau qui s'enfile seul à la place d'un anneau maudit | [03 B16](./regles/03-objets.md) | Un anneau maudit n'est pas délogé | `TestRamasser_or_et_pile` |
+| Pluriel des parchemins identifiés appliqué aux mauvais types | [06 O1](./regles/06-objets-interface.md) | Accord de « topographique » et « vierge » | `TestDesignation_formats_d_origine` |
+| Saut de page de l'inventaire mal placé ; sac vide : « Vous avez atteint » | [06 O2, O3](./regles/06-objets-interface.md), [03 B7](./regles/03-objets.md) | « -- encore -- » en bas ; « Vous n'avez rien ! » | `terminal` (inventaire) |
+| Revêtir : désignation écrite avant les refus | [06 O4](./regles/06-objets-interface.md) | Refus d'abord | `TestRevetir_et_enlever` |
+| Enlever : la cape retirée sans demander avec cape et gantelets | [06 O5](./regles/06-objets-interface.md) | La pièce est demandée | `TestRevetir_et_enlever` |
+| Chiffres et ponctuation désignent des objets ; aucune invite ne s'annule | [06 O7](./regles/06-objets-interface.md), [03 B13](./regles/03-objets.md) | Lettres seulement ; Échap annule | `TestSelection_lettre_invalide_ou_annulee` |
+| Trop chargé : on avance quand même, l'abandon imposé s'esquive | [06 O8](./regles/06-objets-interface.md) | Pas refusé tant qu'on est trop chargé | `TestTrop_charge_refuse_le_pas` |
+| Test de l'anneau d'identification sans contrôle de catégorie | [03 B3](./regles/03-objets.md) | Anneaux seulement | `TestEnfiler_et_oter_un_anneau` |

@@ -86,7 +86,9 @@ func (p *Partie) pas(cible Position) bool {
 		}
 	}
 	j.TenuParHuorn = false
-	p.verifierCharge()
+	if p.tropCharge() {
+		return false
+	}
 	j.Position = cible
 	p.decouvrir()
 	return true

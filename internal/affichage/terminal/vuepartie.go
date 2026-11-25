@@ -58,11 +58,21 @@ func (v *vuePartie) boucle() {
 
 // toucher reproduit la distribution de 0xF020 pour les touches de l'affichage.
 func (v *vuePartie) toucher(k Touche) {
+	if v.p.Question() != jeu.AucuneQuestion {
+		v.repondre(k)
+		return
+	}
 	if d, ok := direction(k); ok {
 		v.jouer(jeu.Deplacer(d))
 		return
 	}
+	if c, ok := commandesObjets[k.Car]; ok {
+		v.jouer(jeu.Commande{Type: c})
+		return
+	}
 	switch k.Car {
+	case 'i', '*':
+		v.inventaire()
 	case '.':
 		v.jouer(jeu.Commande{Type: jeu.CmdAttendre})
 	case '<':
@@ -149,6 +159,8 @@ func (v *vuePartie) rejouer(ecritures []jeu.Ecriture) {
 			v.ajouter(string(jeu.LettreDuSac(w.Nombre)))
 		case jeu.EcrBrut:
 			v.ajouter(w.Brut)
+		case jeu.EcrTitre:
+			v.ajouter(v.titre(w.Nombre))
 		case jeu.EcrEncore:
 			v.ajouter(v.a.texte(langue.Msg(msgEncore)))
 			v.redessiner()

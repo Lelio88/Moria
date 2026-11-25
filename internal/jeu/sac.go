@@ -220,12 +220,21 @@ func (p *Partie) valeurAmulettes() int {
 	return v
 }
 
-// verifierCharge reproduit 0xD7C9 ; l'abandon forcé est demandé par une question.
-func (p *Partie) verifierCharge() {
-	if p.Charge() > p.Capacite() {
-		p.msg(msgTropCharge)
+// tropCharge reproduit 0xD7C9 : trop chargé, il faut abandonner un objet. Correction de
+// regles/06 O8 : le pas est refusé tant que la charge dépasse la capacité (l'original
+// avançait quand même et l'abandon s'esquivait par une mauvaise lettre).
+func (p *Partie) tropCharge() bool {
+	if p.Charge() <= p.Capacite() {
+		return false
+	}
+	p.effacerLigne()
+	p.msg(msgTropCharge)
+	p.encore()
+	p.selection(CmdLaisser)
+	if p.attente == QuestionObjet {
 		p.attente = QuestionAbandonForce
 	}
+	return true
 }
 
 const msgTropCharge = 328

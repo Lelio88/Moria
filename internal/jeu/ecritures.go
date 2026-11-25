@@ -87,6 +87,8 @@ const (
 	EcrLettre TypeEcriture = iota + EcrEncore + 1
 	// EcrBrut écrit Brut tel quel (nom donné par le joueur).
 	EcrBrut
+	// EcrTitre écrit le titre du parchemin de type Nombre (syllabes tirées en début de partie).
+	EcrTitre
 )
 
 // LettreDuSac renvoie la lettre de la ligne k (1-based) du sac.

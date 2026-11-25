@@ -71,7 +71,7 @@ func (p *Partie) Apparence(o *Objet) int {
 	case CatBaguette:
 		return p.ident.bois[o.Type]
 	case CatAmulette:
-		return p.ident.gemme[o.Lot]
+		return o.Lot // la désignation lit la table de base (objets-ui D1)
 	}
 	return 0
 }
