@@ -169,3 +169,21 @@ func joignables(c *Carte, depart Position) *[Hauteur + 1][Largeur + 1]bool {
 	}
 	return &vu
 }
+
+// TestEscaliers_couvrent_toutes_les_salles vérifie la correction de regles/01 B8 : l'original
+// ne tirait jamais d'escalier en ligne 22 ni en colonne 78.
+func TestEscaliers_couvrent_toutes_les_salles(t *testing.T) {
+	lignes, colonnes := map[int]bool{}, map[int]bool{}
+	for graine := uint32(1); graine <= 500; graine++ {
+		n := GenererNiveau(hasard.Nouveau(graine), 1)
+		for _, p := range []Position{n.Montee, n.Descente} {
+			if !EstSalle(p) {
+				t.Fatalf("graine %d : escalier hors salle en %v", graine, p)
+			}
+			lignes[p.Y], colonnes[p.X] = true, true
+		}
+	}
+	if len(lignes) != lignesDeSalles || len(colonnes) != sallesParLigne {
+		t.Fatalf("lignes atteintes %d/%d, colonnes %d/%d", len(lignes), lignesDeSalles, len(colonnes), sallesParLigne)
+	}
+}

@@ -423,7 +423,7 @@ Garder intact l'algorithme de Kruskal, les salles et les tirages. Ajouter :
 | B5 | Moyenne | La sortie cachée du niveau 1 peut être recouverte par un objet. | §5.3-6 |
 | B6 | Moyenne | Convocation (0x7923) : si `apparition` ne crée rien, c'est la tête de liste existante (éventuellement un unique lointain) qui est téléportée près du joueur. La boucle « tant qu'un monstre occupe la case » peut osciller sans fin entre deux cases occupées (hypothèse). | Ne déplacer que le monstre effectivement créé ; borner la recherche. |
 | B7 | Basse | `position_libre(n)` teste la carte des monstres du niveau courant, pas celle de n. | Carte des monstres par niveau. |
-| B8 | Basse | Les escaliers ne sont jamais tirés en ligne 22 ni en colonne 78 (`Random(10)`, `Random(38)` au lieu de 11 et 39). Probablement non voulu, mais sans effet sur la jouabilité. | Garder l'original par fidélité (à décider). |
+| B8 | Basse | Les escaliers ne sont jamais tirés en ligne 22 ni en colonne 78 (`Random(10)`, `Random(38)` au lieu de 11 et 39). | **Corrigé** dans le remaster : `Random(11)`, `Random(39)`. |
 | B9 | Basse | Placement initial du joueur sans aucun test (objet, eau, trappe, sortie). | Exiger une salle libre. |
 | B10 | Basse | `pres_du_joueur` lit la carte avant de tester les bornes (lecture hors tableau, sans écriture). Elle boucle sans fin s'il n'y a aucune case libre dans l'anneau de 4 à 8 cases. | Tester les bornes d'abord ; essais bornés. |
 | B11 | Basse | Mode sorcier : `<` au niveau 15 mène au niveau 16, hors des tableaux. | Borne `niv ≤ 15`. |

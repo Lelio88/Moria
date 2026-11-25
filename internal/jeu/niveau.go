@@ -55,13 +55,13 @@ func (n *Niveau) poserDecor(g *hasard.Generateur) {
 	}
 }
 
-// tirerEscalier tire une salle libre en ligne 2..20 et colonne 2..76. La ligne 22 et la
-// colonne 78 ne reçoivent jamais d'escalier : écart de l'original gardé par fidélité
-// (regles/01 B8, sans effet sur la jouabilité).
+// tirerEscalier tire une salle libre parmi les 11 × 39 salles. Correction de regles/01 B8 :
+// l'original tirait Random(10) et Random(38), si bien que la ligne 22 et la colonne 78 ne
+// recevaient jamais d'escalier.
 func (n *Niveau) tirerEscalier(g *hasard.Generateur) Position {
 	for {
-		p := Position{Y: g.Intn(10)*2 + 2}
-		p.X = g.Intn(38)*2 + 2
+		p := Position{Y: g.Intn(lignesDeSalles)*2 + 2}
+		p.X = g.Intn(sallesParLigne)*2 + 2
 		if n.Carte.A(p) == Sol {
 			return p
 		}
