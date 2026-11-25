@@ -83,6 +83,8 @@ jeu d'origine.
 ## Stratégie de test
 
 - Tests table-driven, graine fixe, `go test -race -cover ./...` ; ≥ 80 % sur `internal/jeu`.
+- Sous `-race` (environ cent fois plus lent), les tests de propriété réduisent leur nombre de
+  graines (`sousRace`, fichiers `race_*_test.go`) ; la propriété complète tourne sans `-race`.
 - **Faisabilité des niveaux** : test de propriété sur des milliers de graines. Dans chaque
   niveau, le joueur, les deux escaliers, les objets et les monstres uniques doivent être
   joignables, chute par trappe comprise (le bug d'origine est décrit dans `regles/01`).

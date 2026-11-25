@@ -62,7 +62,8 @@ Cette discipline permet à `/claude-md` et aux futurs contributeurs de reconstru
 ```bash
 go build -o moria.exe ./cmd/moria          # exécutable (non versionné)
 gofmt -l . && go vet ./...                 # format + analyse
-go test -race -cover ./...                 # tests (le hasard est à graine fixe)
+go test -race -cover ./...                 # tests (graine fixe ; propriétés réduites sous -race)
+go test -count=1 -run faisables ./internal/jeu   # faisabilité complète : 10 000 graines × 15 niveaux
 cd _outils/desasm && go run annote.go ../../legacy/MORIA4.COM ../../legacy/MORIA4.DON .   # désassemblage commenté (local)
 pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop                 # banc DOSBox-X (local)
 ```
