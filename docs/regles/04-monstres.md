@@ -469,6 +469,8 @@ Le Guetteur a une fiche mais aucune création (B1).
 
 ## 7. Bugs
 
+**Corrigés dans le remaster** : B2, B4, B5, B6, B10, B12, B13, B14, B17, B18 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+
 | # | Gravité | Bug | Preuve | Correction proposée |
 |---|---|---|---|---|
 | B1 | MOYEN | **Le Guetteur n'apparaît jamais** : aucun appel de création, fréquences nulles ; son code de déplacement aquatique teste le niveau 0, qui n'existe pas. | appels de 0x2d29 ; 0xe565 | Le poser à l'initialisation (au bord d'une eau) et tester son niveau réel. |
@@ -487,6 +489,7 @@ Le Guetteur a une fiche mais aucune création (B1).
 | B14 | BAS | Morgoth « en fuite » reste immobile au lieu de fuir. | 0xe51b | Le faire fuir (pas opposé). |
 | B15 | BAS | La Fée écrit le rang de l'objet tiré dans son champ « type apparent » (+0x04). Sans effet visible (elle disparaît aussitôt). | 0x8338 | Variable locale. |
 | B17 | BAS | Amulette d'expérience comptée deux fois : `trunc(cumul)` est ajouté à l'XP du monstre puis de nouveau à l'XP du joueur. | 0x7bac, 0x7c3c | N'ajouter qu'une fois. |
+| B18 | ÉLEVÉ | Morgoth et Saroumane posent un piège caché sous eux quelle que soit la case : un escalier peut disparaître sous Morgoth (niveau 15, plus de remontée). | 0xe1d5 | Ne poser le piège que sur du sol. |
 | B16 | INFO | Perte de niveau (Succube) affichée « Vous vous sentez très maladroit. » (msg 50). | 0x7801 | Message dédié. |
 
 ## 8. À vérifier en jeu (DOSBox)

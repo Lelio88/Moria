@@ -493,6 +493,8 @@ niveau 15 avec 16516 pièces d'or …│`.
 
 ## Bugs
 
+**Corrigés dans le remaster** : B1 à B10, B12, B14, B18, B19 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+
 1. **Ctrl+F annoncé, `Q` réel** (sûr). L'aide (MSG72[25]) dit « ^F abandonner la partie », mais
    0xF020 ne teste jamais 0x06 ; l'abandon est sur `Q` (non documenté), Ctrl+V et `h` aussi.
    **Corrigé** : Ctrl+F et `Q` abandonnent tous deux.

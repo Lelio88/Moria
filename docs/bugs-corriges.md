@@ -19,3 +19,21 @@ Une correction a toujours un test, qui échouerait avec le comportement d'origin
 | Table de victoire qui fait défiler l'écran | [05 B14](./regles/05-interface-partie.md) | Victoire en lignes 2-3, table ligne 5 ; l'écran ne défile jamais | `TestEcran_ne_defile_jamais` |
 | Flèches de l'aide inversées | [05 B19](./regles/05-interface-partie.md) | Textes corrigés dans `fr.txt` | `TestManuel_et_aide` |
 | Barre d'état « Exp niveau/points » trompeuse | [02 B13](./regles/02-combat-progression.md) | « Exp points/palier suivant » | `TestPartie_complete_jusqu_aux_scores` |
+| Uniques placés avec les cases libres du niveau 1 : Morgoth ou Sauron parfois dans un mur | [01 B2](./regles/01-labyrinthe.md) | Uniques et Silmaril posés à la génération de leur niveau, sur une salle libre | `TestUniques_toujours_sur_une_salle_joignable` |
+| Invocation : le monstre de tête existant téléporté si rien n'apparaît | [01 B6](./regles/01-labyrinthe.md), [04 B4](./regles/04-monstres.md) | Seul le monstre créé vient près du joueur | `TestInvoquer_sans_apparition` |
+| Placement d'une apparition : lecture hors carte, boucle sans fin, division par zéro | [01 B10](./regles/01-labyrinthe.md), [04 B13](./regles/04-monstres.md) | Bornes d'abord, signe par `Random(2)`, essais bornés | `TestApparitions_a_distance` |
+| 14e palier d'expérience lu hors des données : au niveau 14 chaque victime vide l'expérience | [02 B1](./regles/02-combat-progression.md) | Pas de palier au-delà du 13e ; plafond sur le dernier écart | `TestGagnerExperience_plafond_et_niveau` |
+| Bonus de l'amulette d'expérience compté deux fois | [02 B2](./regles/02-combat-progression.md), [04 B17](./regles/04-monstres.md) | Compté une fois | `TestGagnerExperience_plafond_et_niveau` |
+| Combat à mains nues : enchantement lu dans la table des interruptions | [02 B4](./regles/02-combat-progression.md) | Sans arme, enchantement et type nuls | `TestAttaquer_tue_et_rapporte` |
+| Résurrection : doigts vides lus, boucle figée à 4 doigts | [02 B5](./regles/02-combat-progression.md), [04 B12](./regles/04-monstres.md) | Doigts existants seulement | `TestResurrection` |
+| XP négative après une Succube | [02 B11](./regles/02-combat-progression.md) | Plancher à 0 | `TestGagnerExperience_plafond_et_niveau` |
+| Perte de niveau au niveau 1 : PV max baissent quand même | [02 B12](./regles/02-combat-progression.md) | Rien n'est retiré au niveau 1 ; PV max ≥ 1 | `TestGagnerExperience_plafond_et_niveau` |
+| Dextérité négative (Loup Garou) : toucher presque sûr | [04 B2, B5](./regles/04-monstres.md) | Dextérité d'au moins 1 | `TestAttaquer_tue_et_rapporte` |
+| Éveil collectif des Œils et Huorns déclenché à tort (compteur qui dérive) | [04 B6](./regles/04-monstres.md) | Compte des dormeurs vivants | `TestApparitions_a_distance` |
+| Épée de glace contre Sauron sans effet (branche morte) | [04 B10](./regles/04-monstres.md) | Dégâts doublés comme contre le Balrog | `TestAttaquer_tue_et_rapporte` |
+| Morgoth effrayé immobile | [04 B14](./regles/04-monstres.md) | Il fuit | `TestMonstre_se_rapproche` |
+| Piège posé par Morgoth sur un escalier | [04 B18](./regles/04-monstres.md) | Piège sur du sol seulement | `TestPiege_de_Morgoth_jamais_sur_un_escalier` |
+| Possession du Silmaril : drapeau effacé par le vol d'une autre amulette, ou jamais effacé | [03 B4, B5](./regles/03-objets.md) | Possession calculée depuis le sac | `TestSortie_cachee_sans_Silmaril` |
+| Maléfice de l'arme jamais vérifié | [03 B11](./regles/03-objets.md) | Une pièce portée maudite ne s'ôte pas, arme comprise | `TestKitDeDepart` |
+| Silmaril de Morgoth créé sans poids ni drapeaux | [03 B15](./regles/03-objets.md) | Objet initialisé | `TestUniques_toujours_sur_une_salle_joignable` |
+| Anneau qui s'enfile seul à la place d'un anneau maudit | [03 B16](./regles/03-objets.md) | Un anneau maudit n'est pas délogé | `TestRamasser_or_et_pile` |
