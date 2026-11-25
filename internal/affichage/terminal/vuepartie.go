@@ -1,0 +1,317 @@
+package terminal
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Lelio88/moria/internal/jeu"
+	"github.com/Lelio88/moria/internal/langue"
+)
+
+// Messages de la partie gérés par l'affichage (regles/05 §4.2).
+const (
+	msgConfirme     = 194
+	msgEnFinir      = 416
+	msgTerminer     = 417
+	msgVersion      = 418
+	msgAide1        = 308 // 308..326
+	msgAideDepl     = 318
+	msgAideCtrl     = 324
+	msgAideDerniere = 326
+)
+
+// Codes des touches Ctrl+lettre (ReadKey).
+const (
+	ctrlF = 6
+	ctrlG = 7
+	ctrlH = 8
+	ctrlP = 16
+	ctrlS = 19
+	ctrlV = 22
+)
+
+// vuePartie affiche une partie et y traduit les touches.
+type vuePartie struct {
+	a       *Application
+	p       *jeu.Partie
+	message []rune // ligne de messages (peut déborder sur la ligne 2)
+	son     bool
+}
+
+// boucle lit les touches jusqu'à la fin de la partie (0xF5F2 côté affichage).
+func (v *vuePartie) boucle() {
+	v.son = true
+	v.rejouer(v.p.Ecritures())
+	for !v.a.quitter {
+		if _, fini := v.p.Terminee(); fini {
+			return
+		}
+		v.redessiner()
+		k := v.a.touche()
+		if k.Speciale == Fermeture {
+			return
+		}
+		v.toucher(k)
+	}
+}
+
+// toucher reproduit la distribution de 0xF020 pour les touches de l'affichage.
+func (v *vuePartie) toucher(k Touche) {
+	if d, ok := direction(k); ok {
+		v.jouer(jeu.Deplacer(d))
+		return
+	}
+	switch k.Car {
+	case '.':
+		v.jouer(jeu.Commande{Type: jeu.CmdAttendre})
+	case '<':
+		v.jouer(jeu.Commande{Type: jeu.CmdDescendre})
+	case '>':
+		v.jouer(jeu.Commande{Type: jeu.CmdMonter})
+	case 'Q', ctrlF: // correction de regles/05 B1 : l'aide annonce ^F, l'original n'acceptait que Q
+		if v.confirmer(msgTerminer) {
+			v.jouer(jeu.Commande{Type: jeu.CmdAbandonner})
+		}
+	case ctrlS:
+		if v.confirmer(msgEnFinir) {
+			v.jouer(jeu.Commande{Type: jeu.CmdSuicider})
+		}
+	case ctrlV:
+		v.effacerMessage()
+		v.ajouter(v.a.texte(langue.Msg(msgVersion)))
+	case ctrlG:
+		v.son = !v.son
+	case ctrlP:
+		v.a.e.ClrScr()
+	case ctrlH:
+		v.a.manuel()
+		v.a.e.ClrScr()
+	case '?':
+		v.aide()
+	case 'c':
+		v.fiche()
+	case 's':
+		v.a.e.ClrScr()
+		v.a.afficherScores(-1)
+		v.a.e.GotoXY(65, Lignes)
+		v.a.encore()
+		v.a.e.ClrScr()
+	}
+	if k.Speciale == Effacement { // Ctrl+H arrive souvent comme la touche d'effacement
+		v.a.manuel()
+		v.a.e.ClrScr()
+	}
+}
+
+func direction(k Touche) (jeu.Direction, bool) {
+	switch {
+	case k.Car == '2' || k.Speciale == FlecheBas:
+		return jeu.Bas, true
+	case k.Car == '4' || k.Speciale == FlecheGauche:
+		return jeu.Gauche, true
+	case k.Car == '6' || k.Speciale == FlecheDroite:
+		return jeu.Droite, true
+	case k.Car == '8' || k.Speciale == FlecheHaut:
+		return jeu.Haut, true
+	}
+	return 0, false
+}
+
+func (v *vuePartie) jouer(c jeu.Commande) {
+	v.p.Appliquer(c)
+	v.rejouer(v.p.Ecritures())
+}
+
+// confirmer reproduit 0x763D : « Vous désirez vraiment terminer ? », O pour oui.
+func (v *vuePartie) confirmer(question int) bool {
+	v.effacerMessage()
+	v.ajouter(v.a.texte(langue.Msg(msgConfirme)) + v.a.texte(langue.Msg(question)))
+	v.redessiner()
+	k := v.a.touche()
+	v.effacerMessage()
+	return k.Car == 'o' || k.Car == 'O'
+}
+
+// rejouer applique les écritures du cœur à la ligne de messages.
+func (v *vuePartie) rejouer(ecritures []jeu.Ecriture) {
+	for _, w := range ecritures {
+		switch w.Type {
+		case jeu.EcrEfface:
+			v.message = v.message[:0]
+		case jeu.EcrTexte:
+			v.ajouter(v.a.texte(w.Cle))
+		case jeu.EcrNombre:
+			v.ajouter(fmt.Sprint(w.Nombre))
+		case jeu.EcrEncore:
+			v.ajouter(v.a.texte(langue.Msg(msgEncore)))
+			v.redessiner()
+			for !v.a.quitter {
+				if k := v.a.touche(); k.Car == ' ' {
+					break
+				}
+			}
+			v.effacerMessage()
+		}
+	}
+}
+
+func (v *vuePartie) ajouter(s string) { v.message = append(v.message, []rune(s)...) }
+
+// effacerMessage reproduit 0x40 : ligne vidée puis « Faim » et « Soif ».
+func (v *vuePartie) effacerMessage() {
+	v.message = v.message[:0]
+	j := &v.p.Joueur
+	if j.Nourriture < 100 {
+		v.ajouter(v.a.texte("prefixe.faim"))
+	}
+	if j.Soif() < 400 {
+		v.ajouter(v.a.texte("prefixe.soif"))
+	}
+}
+
+// redessiner reproduit Redessine(23) : message, carte, barre d'état.
+func (v *vuePartie) redessiner() {
+	e := v.a.e
+	v.dessinerCarte()
+	e.GotoXY(1, 1)
+	e.ClrEol()
+	if len(v.message) > Colonnes {
+		e.GotoXY(1, 2)
+		e.ClrEol()
+		e.GotoXY(1, 1)
+	}
+	e.Ecrire(string(v.message))
+	v.barreEtat()
+	x, y := e.Curseur()
+	e.GotoXY(x, y)
+}
+
+func (v *vuePartie) dessinerCarte() {
+	e := v.a.e
+	for y := 1; y <= jeu.Hauteur; y++ {
+		for x := 1; x <= jeu.Largeur; x++ {
+			r, c := v.cellule(jeu.Position{Y: y, X: x})
+			e.GotoXY(x, y+1)
+			e.Couleur(c)
+			e.Ecrire(string(r))
+		}
+	}
+	e.Couleur(Blanc)
+}
+
+// cellule renvoie ce que montre la case q (0x11FC et 0xA9F).
+func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
+	p := v.p
+	j := &p.Joueur
+	if q == j.Position {
+		if j.A(jeu.EffetGazeux) {
+			return '~', Blanc
+		}
+		return '☻', Blanc
+	}
+	et := p.Etage()
+	terrain := et.Carte.A(q)
+	if p.Courant == 1 && q == et.Montee && !p.SortieVisible() {
+		terrain = jeu.Sol
+	}
+	vu := et.Vu(q) && (!j.A(jeu.EffetAmnesique) || p.Visible(q))
+	if vu {
+		return terrain.Glyphe(), Blanc
+	}
+	if et.Cartographie && (terrain.EstMur() || terrain.EstCoin() || terrain == jeu.Escalier || terrain == jeu.Eau) {
+		return terrain.Glyphe(), VertClair
+	}
+	return ' ', Blanc
+}
+
+// barreEtat reproduit 0x296 (regles/05 §3.2). Correction de regles/02 B13 : le bloc
+// d'expérience montre « points/palier suivant » au lieu de « niveau/points » ; le niveau
+// d'expérience reste sur la fiche de personnage.
+func (v *vuePartie) barreEtat() {
+	j := &v.p.Joueur
+	t := v.a.texte
+	signe := " "
+	if j.CA() > 0 {
+		signe = " +"
+	}
+	palier := "----"
+	if s, ok := jeu.PalierSuivant(j.NiveauXP); ok {
+		palier = fmt.Sprintf("%4d", s)
+	}
+	ligne := fmt.Sprintf("%s%2d%s%6d%s%4d/%3d%s%3d%s%3d%s%3d%s%s%d%s%4d/%s",
+		t("etat.niv"), v.p.Courant, t("etat.or"), j.Or, t("etat.pv"), j.PV, j.PVMax,
+		t("etat.int"), j.Int, t("etat.dex"), j.Dex, t("etat.for"), j.Force,
+		t("etat.ca"), signe, j.CA(), t("etat.exp"), j.XP, palier)
+	e := v.a.e
+	e.GotoXY(1, Lignes)
+	e.Ecrire(tronquer(ligne, Colonnes-1))
+	e.ClrEol()
+}
+
+// aide reproduit 0x6249 : la liste des commandes.
+func (v *vuePartie) aide() {
+	e := v.a.e
+	e.ClrScr()
+	for n := msgAide1; n <= msgAideDerniere-1; n++ {
+		if n == msgAideDepl || n == msgAideCtrl {
+			e.WriteLn()
+		}
+		v.a.msg(n)
+		e.WriteLn()
+	}
+	e.GotoXY(65, Lignes)
+	v.a.encore()
+	e.ClrScr()
+}
+
+// fiche reproduit la fiche de personnage « c » (0x4C49).
+func (v *vuePartie) fiche() {
+	e := v.a.e
+	j := &v.p.Joueur
+	t := v.a.texte
+	e.ClrScr()
+	e.GotoXY(18, 1)
+	e.Ecrire("╔" + strings.Repeat("═", 43) + "╗")
+	for y := 2; y <= 4; y++ {
+		e.GotoXY(18, y)
+		e.Ecrire("║")
+		e.Couleur(FondVert)
+		e.Ecrire(strings.Repeat(" ", 43))
+		e.Couleur(Blanc)
+		e.Ecrire("║")
+	}
+	e.GotoXY(40-len([]rune(j.Nom))/2, 3)
+	e.Couleur(FondVert)
+	e.Ecrire(j.Nom)
+	e.Couleur(Blanc)
+	e.GotoXY(18, 5)
+	e.Ecrire("╠" + strings.Repeat("═", 21) + "╤" + strings.Repeat("═", 21) + "╣")
+	lignes := []struct {
+		g, d   langue.Cle
+		vg, vd int
+	}{
+		{"fiche.niveau", "fiche.experience", j.NiveauXP, j.XP},
+		{"fiche.pv", "fiche.maxvie", j.PV, j.PVMax},
+		{"fiche.force", "fiche.maxforce", j.Force, j.ForceMax},
+		{"fiche.dexterite", "fiche.intelligence", j.Dex, j.Int},
+		{"fiche.or", "fiche.ca", j.Or, j.CA()},
+	}
+	for i, l := range lignes {
+		y := 6 + 2*i
+		e.GotoXY(18, y)
+		e.Ecrire("║ " + t(l.g) + strings.Repeat(" ", 7) + "│ " + t(l.d) + strings.Repeat(" ", 7) + "║")
+		e.GotoXY(34, y)
+		e.Ecrire(fmt.Sprint(l.vg))
+		e.GotoXY(56, y)
+		e.Ecrire(fmt.Sprint(l.vd))
+		e.GotoXY(18, y+1)
+		if i < len(lignes)-1 {
+			e.Ecrire("╟" + strings.Repeat("─", 21) + "┼" + strings.Repeat("─", 21) + "╢")
+		} else {
+			e.Ecrire("╚" + strings.Repeat("═", 21) + "╧" + strings.Repeat("═", 21) + "╝")
+		}
+	}
+	e.GotoXY(65, Lignes)
+	v.a.encore()
+	e.ClrScr()
+}

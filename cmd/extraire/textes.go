@@ -53,3 +53,17 @@ func Textes(d *origine.Donnees) ([]byte, error) {
 	section("syllabe", 1, syllabes)
 	return b.Bytes(), nil
 }
+
+// Manuel convertit MORIA.TXT (CP437, CR LF, fin de fichier 0x1A) en texte UTF-8.
+func Manuel(brut []byte) []byte {
+	if i := bytes.IndexByte(brut, 0x1a); i >= 0 {
+		brut = brut[:i]
+	}
+	lignes := bytes.Split(brut, []byte{'\r', '\n'})
+	var b bytes.Buffer
+	for _, l := range lignes {
+		b.WriteString(origine.CP437ToUTF8(l))
+		b.WriteByte('\n')
+	}
+	return b.Bytes()
+}

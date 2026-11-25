@@ -1,0 +1,255 @@
+package terminal
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/Lelio88/moria/internal/hasard"
+	"github.com/Lelio88/moria/internal/jeu"
+	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/scores"
+)
+
+// Messages de l'original utilisés par les écrans hors partie (regles/05).
+const (
+	msgTitre       = 329
+	msgVousDesirez = 124
+	msgChoix1      = 52 // 52..55 : E, S, J, F
+	msgVotreChoix  = 125
+	msgAccueil1    = 42 // 42..45
+	msgPlausible   = 38
+	msgPasUnNom    = 40
+	msgEtonnerait  = 153
+	msgEncore      = 192
+	msgTableScores = 123
+	msgSansManuel  = 330
+	longueurNom    = 15 // correction de regles/05 B7 : 16 caractères saisis, 15 relus
+)
+
+// Application est le programme terminal : menu d'accueil, parties, scores.
+type Application struct {
+	console Console
+	cat     *langue.Catalogue
+	e       *Ecran
+	chemin  string // fichier des scores
+	table   scores.Table
+	graine  func() uint32
+	quitter bool
+}
+
+// NouvelleApplication prépare le programme. graine fournit la graine de chaque partie
+// (l'horloge dans cmd/moria, une valeur fixe dans les tests).
+func NouvelleApplication(c Console, cat *langue.Catalogue, cheminScores string, graine func() uint32) *Application {
+	return &Application{console: c, cat: cat, e: NouvelEcran(), chemin: cheminScores, graine: graine}
+}
+
+// Lancer exécute le menu d'accueil (0xF841) jusqu'à F, ou la fermeture du terminal.
+func (a *Application) Lancer() error {
+	t, err := scores.Charger(a.chemin)
+	if err != nil {
+		return err
+	}
+	a.table = t
+	for !a.quitter {
+		a.menu()
+		switch k := a.touche(); {
+		case k.Speciale == Fermeture:
+			return nil
+		case k.Car == 'e' || k.Car == 'E':
+			a.manuel()
+		case k.Car == 's' || k.Car == 'S':
+			a.e.ClrScr()
+			a.afficherScores(-1)
+			a.e.GotoXY(60, Lignes)
+			a.encore()
+		case k.Car == 'j' || k.Car == 'J':
+			if err := a.jouer(); err != nil {
+				return err
+			}
+		case k.Car == 'f' || k.Car == 'F':
+			return nil
+		}
+	}
+	return nil
+}
+
+func (a *Application) menu() {
+	e := a.e
+	e.ClrScr()
+	e.GotoXY(1, 1)
+	a.msg(msgTitre)
+	e.GotoXY(30, 10)
+	a.msg(msgVousDesirez)
+	for i := 0; i < 4; i++ {
+		e.GotoXY(20, 15+2*i)
+		a.msg(msgChoix1 + i)
+	}
+	e.GotoXY(50, 23)
+	a.msg(msgVotreChoix)
+	e.GotoXY(70, 23)
+}
+
+// touche montre l'écran et attend une touche ; la fermeture du terminal arrête tout.
+func (a *Application) touche() Touche {
+	a.console.Montrer(a.e)
+	k := a.console.Touche()
+	if k.Speciale == Fermeture {
+		a.quitter = true
+	}
+	return k
+}
+
+func (a *Application) texte(k langue.Cle) string { return a.cat.Texte(k) }
+
+func (a *Application) msg(n int) { a.e.Ecrire(a.texte(langue.Msg(n))) }
+
+// encore reproduit 0x1448 : « -- encore -- », puis attente d'Espace.
+func (a *Application) encore() {
+	a.msg(msgEncore)
+	a.e.ClrEol()
+	for !a.quitter {
+		if k := a.touche(); k.Car == ' ' {
+			return
+		}
+	}
+}
+
+// lireLigne reproduit ReadLn avec écho : au plus max caractères, Entrée valide.
+func (a *Application) lireLigne(max int, accepte func(rune) bool) string {
+	var s []rune
+	x0, y0 := a.e.Curseur()
+	for !a.quitter {
+		a.e.GotoXY(x0, y0)
+		a.e.Ecrire(string(s))
+		a.e.ClrEol()
+		k := a.touche()
+		switch {
+		case k.Speciale == Entree:
+			return string(s)
+		case k.Speciale == Effacement && len(s) > 0:
+			s = s[:len(s)-1]
+		case k.Car >= ' ' && len(s) < max && accepte(k.Car):
+			s = append(s, k.Car)
+		}
+	}
+	return ""
+}
+
+func toutCaractere(rune) bool { return true }
+
+func chiffre(r rune) bool { return r >= '0' && r <= '9' }
+
+// jouer enchaîne nom, création, partie et fin (0x48B7, 0xF5F2, 0x7364).
+func (a *Application) jouer() error {
+	nom := a.saisirNom()
+	if a.quitter {
+		return nil
+	}
+	c := a.creer(nom)
+	if a.quitter {
+		return nil
+	}
+	p := jeu.NouvellePartie(hasard.Nouveau(a.graine()), c)
+	a.e.ClrScr()
+	vp := &vuePartie{a: a, p: p}
+	vp.boucle()
+	if fin, ok := p.Terminee(); ok && !a.quitter {
+		return a.finDePartie(nom, fin)
+	}
+	return nil
+}
+
+// saisirNom reproduit 0x425E : le nom ne doit pas déjà figurer aux scores. Correction de
+// regles/05 B12 : un nom vide est refusé par « Ca ne peut pas être votre nom ! ».
+func (a *Application) saisirNom() string {
+	e := a.e
+	e.ClrScr()
+	for i := 0; i < 4; i++ {
+		e.GotoXY(10, 9+2*i)
+		a.msg(msgAccueil1 + i)
+	}
+	e.GotoXY(5, 17)
+	for !a.quitter {
+		nom := a.lireLigne(longueurNom, toutCaractere)
+		e.GotoXY(5, 17)
+		e.ClrEol()
+		pris, ok := a.table.NomPris(nom)
+		switch {
+		case strings.TrimSpace(nom) == "":
+			a.msg(msgPasUnNom)
+		case ok:
+			a.msg(msgEtonnerait)
+			e.Ecrire(" " + pris.Nom)
+			e.Ecrire(a.texteCause(jeu.Cause(pris.Cause), modeTiers))
+			if pris.Cause != scores.CauseVictoire {
+				e.Ecrire(a.texte(cleAuNiveau) + strconv.Itoa(pris.Niveau) + ".")
+			}
+		default:
+			return nom
+		}
+		e.ClrEol()
+		e.GotoXY(20, 18)
+		a.msg(msgPlausible)
+		e.ClrEol()
+		e.GotoXY(60, 18)
+		e.ClrEol()
+	}
+	return ""
+}
+
+// creer reproduit 0x447B. Correction de regles/02 B3 : la répartition est redemandée tant
+// qu'une caractéristique sort de 3..18.
+func (a *Application) creer(nom string) jeu.Creation {
+	e := a.e
+	e.ClrScr()
+	e.Ecrire(a.texte("creation.standard"))
+	for !a.quitter {
+		switch k := a.touche(); k.Car {
+		case 'o', 'O':
+			return jeu.Creation{Nom: nom, Standard: true}
+		case 'n', 'N':
+			if c, ok := a.repartir(nom); ok {
+				return c
+			}
+			e.ClrScr()
+			e.Ecrire(a.texte("creation.standard"))
+		}
+	}
+	return jeu.Creation{}
+}
+
+func (a *Application) repartir(nom string) (jeu.Creation, bool) {
+	e := a.e
+	for !a.quitter {
+		e.ClrScr()
+		e.Ecrire(a.texte("creation.vous_avez") + "44" + a.texte("creation.points"))
+		for i, k := range []langue.Cle{"creation.force", "creation.dexterite", "creation.intelligence"} {
+			e.GotoXY(5, 4+i)
+			e.Ecrire(a.texte(k))
+		}
+		e.GotoXY(21, 4)
+		f, _ := strconv.Atoi(a.lireLigne(2, chiffre))
+		a.reste(44 - f)
+		e.GotoXY(21, 5)
+		d, _ := strconv.Atoi(a.lireLigne(2, chiffre))
+		a.reste(44 - f - d)
+		c := jeu.Creation{Nom: nom, Force: f, Dex: d}
+		if c.Valide() {
+			e.GotoXY(21, 6)
+			e.Ecrire(strconv.Itoa(44 - f - d))
+			return c, true
+		}
+		e.GotoXY(5, 8)
+		e.Ecrire(a.texte("creation.invalide"))
+		e.GotoXY(65, Lignes)
+		a.encore()
+	}
+	return jeu.Creation{}, false
+}
+
+func (a *Application) reste(n int) {
+	x, y := a.e.Curseur()
+	a.e.GotoXY(11, 1)
+	a.e.Ecrire(strconv.Itoa(n) + " ")
+	a.e.GotoXY(x, y)
+}

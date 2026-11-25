@@ -495,50 +495,50 @@ niveau 15 avec 16516 pièces d'or …│`.
 
 1. **Ctrl+F annoncé, `Q` réel** (sûr). L'aide (MSG72[25]) dit « ^F abandonner la partie », mais
    0xF020 ne teste jamais 0x06 ; l'abandon est sur `Q` (non documenté), Ctrl+V et `h` aussi.
-   Correction : accepter Ctrl+F et `Q`, et mettre l'aide à jour.
+   **Corrigé** : Ctrl+F et `Q` abandonnent tous deux.
 2. **Fichier de scores absent → écran muet** (probable). `ChargeScores` appelle `Close` même
    quand `Reset` a échoué : `Close` pose `InOutRes = 103`, et avec `$I−` toutes les écritures
    Pascal suivantes (le texte de l'écran passe par `Write`) sont ignorées jusqu'au prochain
    `IOResult`, que seul le manuel appelle. En fin de partie, `Rewrite` crée un fichier **vide**
-   (ses `Write` sont ignorés aussi). Correction : ne fermer que si l'ouverture a réussi.
+   (ses `Write` sont ignorés aussi). **Corrigé** : nouveau format de scores (JSON), fichier absent = table vide.
 3. **Victoire à 0 pièce d'or → table effacée** (probable). L'entrée est insérée devant toutes
    les morts ; affichage et écriture s'arrêtent à la première entrée dont l'or vaut 0 : le fichier
    réécrit ne garde que les victoires plus riches. Avec la victoire sans Silmaril (§4.3), on y
    arrive en remontant tout de suite. Correction : marquer les cases vides par le nom (ou un
-   compteur), pas par l'or.
+   compteur), pas par l'or. **Corrigé** : une case vide est absente de la table.
 4. **Mort par Saroumane non enregistrée** (sûr). `FinDePartie` n'écrit pas le fichier si
    cause = 0x20, valeur des cases vides, qui est aussi le n° 32 = Saroumane. Correction :
-   utiliser une valeur de cause qui ne sert pas.
+   utiliser une valeur de cause qui ne sert pas. **Corrigé** (nouveau format).
 5. **Mort par le Voleur (cause 26 = 0x1A) : fichier tronqué** (probable). Le fichier est lu en
    mode texte : l'octet 0x1A (Ctrl+Z) est la fin de fichier de Turbo Pascal. Cet enregistrement
    et tous les suivants sont perdus au prochain chargement. Même risque pour tout octet d'or ou
    de contrôle égal à 0x1A (une chance sur 256 chacun). Correction : fichier binaire
-   (`file of` / `BlockRead`) ou format texte lisible.
+   (`file of` / `BlockRead`) ou format texte lisible. **Corrigé** : JSON.
 6. **Contrôle signé** (sûr). La somme de contrôle est faite en 16 bits signés et `idiv` rend un
    reste négatif dès que (or mod 65536) + … ≥ 32768 : l'entrée est rejetée au chargement (or
    entre environ 32 500 et 65 535 modulo 65 536). Correction : somme non signée, mod 256.
 7. **Nom de 16 caractères** (sûr). On en saisit 16 mais le chargement les lit en string[15] :
    la longueur relue diffère, le contrôle échoue, l'entrée disparaît au chargement suivant.
-   Correction : saisie limitée à 15.
+   **Corrigé** : saisie limitée à 15.
 8. **Or ≥ 16 777 216 tronqué** dans le fichier (3 octets) (sûr ; cas théorique).
 9. **Manuel jamais fermé** (sûr). `Manuel` ne fait jamais `Close` : chaque consultation garde un
    handle DOS. Après une quinzaine (FILES=20), `Reset` échoue et l'on obtient « Désolé: le
-   fichier MORIA.TXT n'est pas sur votre disquette. » Correction : `Close(f)`.
+   fichier MORIA.TXT n'est pas sur votre disquette. » **Corrigé** : le manuel est embarqué dans l'exécutable.
 10. **Variable non initialisée après un abandon `Q`** (sûr). En 0x7613, `i` (−4) n'est pas
     initialisé quand cause = 'Q' : si la valeur résiduelle est < 16, la table (chargée au début
-    de la partie) est réécrite. Effet bénin en pratique. Correction : ne rien écrire pour 'Q'.
+    de la partie) est réécrite. Effet bénin en pratique. **Corrigé** : rien n'est écrit pour 'Q'.
 11. **Inventaire vide : « Vous avez atteint »** (sûr). 0x5FEC affiche msg(189) au lieu de
     msg(187) « Vous n'avez rien ! » (texte voisin). Correction : msg(187).
 12. **Nom vide refusé avec un faux message sur Saroumane** tant que la table a une case vide,
     accepté sinon (sûr, §2.1). Le contrôle « Ca ne peut pas être votre nom ! » prévu par les textes
-    n'est pas codé. Correction : refuser explicitement le nom vide (msg 40).
+    n'est pas codé. **Corrigé** : le nom vide est refusé (msg 40).
 13. **Création sans contrôle** (sûr). Force et Dex saisies ne sont pas bornées : Int = 44 − For −
     Dex peut être négative et le héros devient fou au premier tour (Int < 1 → 'd'). Une saisie
     non numérique pose `InOutRes = 106`, d'où le même effet d'écran muet que le bug 2 (probable).
     Correction : bornes et nouvelle saisie.
 14. **Table de victoire qui défile** (probable). Après « Bravo. » la table commence ligne 13 :
     au-delà de 9 entrées elle dépasse la ligne 25 et fait défiler l'écran (le « Vous avez gagné »
-    disparaît). Correction : ClrScr avant la table, ou table en ligne 1.
+    disparaît). **Corrigé** : la victoire s'affiche en lignes 2-3 et la table ligne 5.
 15. **Barre d'état de 80 colonnes** (hypothèse) : la ligne fait 76 caractères à largeur nominale ;
     avec CA > 9, XP ≥ 10 000 et or ≥ 1 000 000, elle atteint la colonne 80 de la ligne 25 et fait
     défiler l'écran. Fiche `c` : un or de 7 chiffres ou plus déborde sur le séparateur │.
@@ -572,3 +572,5 @@ niveau 15 avec 16516 pièces d'or …│`.
 - Victoire avec une table pleine : défilement de l'écran (bug 14).
 - Mort tuée par un Voleur : l'entrée et les suivantes disparaissent-elles au chargement suivant
   (bug 5) ?
+19. **Flèches de l'aide inversées** (sûr) : MSG72[19] et [20] montrent « 4 ► gauche » et
+    « 6 ◄ droite ». **Corrigé** dans `internal/langue/fr.txt`.

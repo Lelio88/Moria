@@ -27,6 +27,10 @@ func TestFichiersGeneres_a_jour(t *testing.T) {
 	}{
 		{name: "textes", fichier: "../../internal/langue/fr_origine.txt", generer: Textes},
 		{name: "tables", fichier: "../../internal/jeu/donnees_origine.go", generer: Tables},
+		{name: "manuel", fichier: "../../internal/langue/manuel_fr.txt", generer: func(*origine.Donnees) ([]byte, error) {
+			brut, err := os.ReadFile(filepath.Join("..", "..", "legacy", "MORIA.TXT"))
+			return Manuel(brut), err
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

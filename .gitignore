@@ -5,3 +5,6 @@ desktop.ini
 # Outils locaux (DOSBox-X portable, bac a sable de test) : non versionnes
 _outils/
 _bac/
+
+# Exécutables construits (go build) : jamais versionnés
+*.exe

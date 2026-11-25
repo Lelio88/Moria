@@ -100,6 +100,16 @@ func (c *Catalogue) Texte(k Cle) string {
 	return "[" + string(k) + "]"
 }
 
+// Manuel renvoie les lignes du manuel de la langue (MORIA.TXT pour le français), ou du
+// manuel français s'il n'est pas traduit.
+func Manuel(code string) []string {
+	brut, err := fichiers.ReadFile("manuel_" + code + ".txt")
+	if err != nil {
+		brut, _ = fichiers.ReadFile("manuel_fr.txt")
+	}
+	return strings.Split(strings.TrimRight(string(brut), "\n"), "\n")
+}
+
 // Existe dit si la clé a un texte.
 func (c *Catalogue) Existe(k Cle) bool {
 	_, ok := c.textes[k]

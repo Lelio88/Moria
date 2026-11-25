@@ -51,10 +51,11 @@ jeu d'origine.
 | `internal/origine` | Déchiffre et découpe `MORIA4.DON` (textes CP437, 35 monstres, objets, poids, paliers d'expérience). Sert à produire les données du projet ; le jeu n'en dépend pas à l'exécution. |
 | `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. |
 | `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (repli sur le français). |
-| `cmd/extraire` | Génère `internal/langue/fr_origine.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
+| `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), chemin des scores, graine tirée de l'horloge (seul usage du temps). |
+| `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Réglages de l'utilisateur, stockés dans `os.UserConfigDir()/moria`. |
-| `internal/scores` | Meilleurs scores, avec un format propre (l'ancien `MORIA4.SCR` avait plusieurs bugs). |
-| `internal/affichage/terminal` | Rendu tcell fidèle à l'écran d'origine : message en ligne 0, carte, état en ligne 24. |
+| `internal/scores` | Quinze meilleures parties, classement de l'original ; fichier JSON `scores.json` dans `os.UserConfigDir()/moria` (l'ancien `MORIA4.SCR` perdait des entrées). |
+| `internal/affichage/terminal` | Écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), recopié par tcell (`Console`). Menu, nom, création, partie, fiche, aide, manuel, fin et scores. Testé avec une console qui rejoue des touches. |
 | `internal/affichage/fenetre` | Rendu Ebitengine : graphismes détaillés, même cœur. |
 
 ## Règles de couplage

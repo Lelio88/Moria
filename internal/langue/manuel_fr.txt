@@ -1,0 +1,326 @@
+☼
+
+      ╔═════════════════════════════════╗
+      ║                                 ║
+      ║   MANUEL DU PARFAIT CHEVALIER   ║
+      ║                                 ║
+      ╚═════════════════════════════════╝
+
+                          ─── Etabli d'après les pensées du magicien AJM ───
+
+
+
+
+VOUS :   Beau, grand, fort, aspirant-Schwarzenegger, futur Rambo XII,
+■■■■■■   bref le parfait con ...
+         Pour les nanas, le tableau n'est pas plus joyeux ... Un peu
+         vagissante, belle blonde bien roulée s'envoyant des mecs pour
+         maintenir le physique, bref LIBEREE.
+
+
+      ┌─────────────────────────────────────────────────┐
+      │ POUR EVITER CE MASSACRE APPUYER SUR (contrôle)S │
+      ╘═════════════════════════════════════════════════╛
+
+
+Si vous n'êtes pas encore décidé(e), lisez les commentaires qui suivent.
+
+BUT DU JEU :
+■■■■■■■■■■■■
+
+Ramasser le maximum de sacs d'or et les amener hors du souterrain.
+MORIA possède 15 niveaux de galeries, qui sont munis chacun d'une porte
+de descente et d'une porte de montée. Malheureusement, la porte qui permet
+de sortir à l'air libre (porte de montée du niveau 1) n'est visible que si
+l'on est en possession du SILMARIL, lequel se trouve au niveau 12 ‼!
+
+
+EVALUATION DU PERSONNAGE :
+■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+Vous disposez de points de vie, de points de force et de points
+d'expérience qui fonctionnent ainsi :
+
+
+
+
+
+
+ a)Les points de VIE sont donnés sous la forme (a/b), où a est votre nombre
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ de points et b, le maximum accessible. Lorsqu'un monstre
+   vous frappe,il vous enlève des points de vie. Avoir 0 comme point de vie
+   signifie que vous êtes mort... En avançant dans le labyrinthe, vous
+   récupèrez des points de vie, vous vous refaites une santé, même si vous
+   tournez en rond !!
+
+ b)Les points de FORCE sont donnés sous la forme (a/b), où a est votre nombre
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ de points de force et b, le maximum accessible. Plus
+   vous avez de points de force et plus vous frappez les monstres. Seul les
+   Galgals et les Nâzguls peuvent vous enlever des points de force.
+   Manquer de nourriture fait aussi chuter vos points de force jusqu'à ce que
+   la carence soit éliminée, i.e. jusqu'à ce que vous ayez manger.
+
+ c)Les points d'EXPERIENCE sont donnés sous la forme (b/a) ...BUG...
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                 ,où a est votre
+   total actuel de points d'expérience et b, votre niveau d'expérience.
+   Le niveau d ' expérience se passe par paliers.
+   Tuer un monstre donne des points d'expérience et, plus votre niveau
+   d'expérience est élevé, plus vous tuez les monstres facilement.
+
+Les monstres disposent aussi des trois échelles vie, force et expérience.
+
+
+LES ACTIONS POSSIBLES :
+■■■■■■■■■■■■■■■■■■■■■■■
+
+Les actions qui vous sont permises sont :
+  a) marcher. Les touches de déplacement sont :
+
+                                Pour aller vers le
+                                haut de l'écran : 8
+                                                  ~
+                         Pour aller vers la               Pour aller vers la
+                         gauche de l'écran : 4        6 : droite de l'écran
+                                             ~        ~
+                                Pour aller vers le
+                                bas de l'écran :  2
+                                                  ~
+     Utilisez le pavé numérique.
+
+     Remarque : lorsque le maître de Moria vous affiche "--encore--", il vous
+                demande d'appuyer sur la barre d'espace.
+
+  b) tuer un monstre, ce qui se fait en essayant de marcher sur la case
+     où il se trouve. Le message "Vous frappez le monstre"
+                              ou "Vous ratez le monstre" apparait alors en haut
+                              de l'écran.
+     Plus votre niveau d'expérience est élevé par rapport à celui du monstre
+     ... et moins vous le raterez.
+
+  c) ramasser des objets se fait en marchant dessus.
+     Les symboles utilisés sont les suivants :   ↔ pour une armure
+                                                = ↔ pour une arme
+                                                : ↔ pour de la nourriture
+                                                ¡ ↔ pour une potion
+                                                ? ↔ pour un parchemin
+                                                $ ↔ pour de l'or
+                                                / ↔ pour une baguette
+                                                ° ↔ pour un anneau
+                                                æ ↔ pour un cube de force
+                                                ☼ ↔ pour le Silmaril
+
+     Ces objets sont mis dans votre sac et repérés par une lettre.
+     Lorsque vous ramassez un objet apparaît un message du type :
+     "Vous avez trouvé un globe d ' invulnérabilité ".
+
+  d) abandonner un objet se fait en tapant "a" suivi de la lettre associé à
+     l'objet que vous voulez abandonnez. Un message de vérification apparaît
+     alors, du type "Vous abandonnez une massue".
+
+
+  e) boire une potion se fait en tapant "b" suivi de la lettre associé à la
+     potion que vous voulez boire. A priori, vous ne savez pas quel effet la
+     potion va avoir sur vous ; en effet, quand vous en trouvez une, le seul
+     message qui apparaît est du type "Vous avez trouvé une potion rouge".
+     Les potions sont disséminées dans Moria (laissées là par de pauvres
+     chevaliers morts héroïquement, derniers vestiges de leur passage ──les
+     cadavres constituent le plat de base de certains monstres ──)
+     Exemple : la potion de Passe - Muraille .
+
+     Lorsque vous buvez une potion sans connaître son effet, il apparaît un
+     message puis la question "Comment la renommez-vous ? ". A partir de ce
+     moment, vous reconnaîtrez systématiquement cette potion.
+     Il est possible de connaître l'effet d'une potion sans la boire ...
+
+  f) manger se fait en frappant "m". Le message qui apparaît précise la
+     qualité de la nourriture. Il influe sur son efficacité.
+
+  g) revêtir une armure. Chaque type d'armure possède une efficacité initiale
+     déterminée par un chiffre de 1 à 6. Mais certaines armures sont
+     enchantées, c'est à dire possède une efficacité supérieure à leur valeur
+     initiale, ou ensorcelées, c'est à dire possède une efficacité inférieure
+     à leur efficacité initiale.
+     L'efficité de l'armure est encore appelée classe de l'armure. Elle est
+     indiquée en bas de l'écran.
+     Identifier une armure vous donnera sa classe.
+
+     Revêtir une armure l'identifie.
+
+     Les armures sont : l'armure de cuir qui est initialement à +1
+                        ~~~~~~~~~~~~~~~~
+                        l'armure de cuir renforcé qui est initialement à +2
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~
+                        la cotte de maille qui est initialement à +3
+                        ~~~~~~~~~~~~~~~~~~
+                        l'armure de fer qui est initialement +4
+                        ~~~~~~~~~~~~~~~
+                        la cuirasse d'acier qui est initialement +5
+                        ~~~~~~~~~~~~~~~~~~~
+                        l'armure de Mithril qui est initialement à +6
+                        ~~~~~~~~~~~~~~~~~~~
+
+  h) enlever une armure
+
+
+
+
+
+
+  i) brandir une arme
+     Les armes sont : La dague
+                      La dague elfique
+                      Le poignard
+                      La massue
+                      La hache
+                      La lance
+                      Le cimeterre
+                      Le marteau de Thor
+                      Le sabre
+                      L'épée
+                      L'épée à deux mains ( Bouclier alors interdit )
+                      L'épée de glace
+                      L'épée vampirique
+                      L'épée elfique.
+
+     Les armes comme les armures posséde une efficacité nommée classe d'arme.
+
+  j) lire un parchemin se fait en frappant "l". Le maître de Moria vous pose
+     alors la question : "Que voulez-vous lire ? ", la réponse étant la lettre
+     correspondant au parchemin que vous voulez lire.
+
+     Exemple : Le parchemin de destruction  ...
+
+  k) faire l'inventaire permet de savoir ce que vous trimballez dans votre
+     sac. Il suffit de frapper "i". Votre force influe sur le nombre d'objets
+     que vous pouvez porter.
+
+  l) renommer un parchemin ou une potion
+
+Remarque : en cours de route, vous pourrez voir ce manuel en tapant
+          (contrôle) H .
+           Pour obtenir la liste des commandes, il faudra alors faire ?
+                                                ───────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+LES AUTRES :
+■■■■■■■■■■■■■
+
+Les Chauves-souris
+    Tuer une Chauve-souris donne 1 point d'expérience.
+
+Les Araignées
+    Tuer une Araignée donne 1 point d'expérience.
+
+Les Rats
+    Tuer un Rat donne 1 point d'expérience.
+
+Les Serpents
+    Tuer un Serpent donne 2 points d'expérience.
+
+Les Loups
+    Tuer un Loup donne 2 points d'expérience.
+
+Les yEux
+    Tuer un des multiples yEux de Sauron donne 5 points d'expérience.
+
+
+
+
+Les Orcs sont de grands bestiaux aquatiques peureux et nerveux. Vous les
+    croiserez souvent dans les marécages, mais aussi dans le labyrinte,
+    à la recherche de quelque nourriture. Ils ne sont carnivores que dans
+    des cas de grand désespoir
+    Tuer un Orc donne 3 points d'expérience.
+
+Les Trolls, bonhommes trapus, un peu simplet, brutal,
+    Tuer un Troll donne 10 points d'expérience.
+
+Les Mewlips
+    Tuer un Mewlip donne 10 points d'expérience.
+
+Les Huorns constituent les derniers représentants de la race des grands
+           arbres des Indes orientales. Ils sont encore imprégnés de
+    la philosophie Zen qui leur a enseigné qu'ils n'étaient rien.
+    C'est pourquoi ils ne bougent pas, sauf si vous les dérangez dans
+    leur méditation.
+    On m'a dernièrement signalé une espèce aggressive qui s'attaque
+    à l'homme. Probablement une dégénérescence due à l'humidité.
+    Tuer un Huorn donne 30 points d'expérience.
+
+
+
+
+Les Galgals, ou galgaux en ancien français, apparaissent au niveau 5 et
+            vous suivent fidèlement jusqu'au niveau 12. Ils vous ôtent
+    des points de vie . Du point de vue biologigue, les galgals sont des
+    larves assez informes, plutôt gluantes et maladroites. Ce sont toutefois
+    des oiseaux, qui servent parfois de monture à quelque monstres.
+    Ils muent à peu près à l'âge de trois mois pour donner les célèbres
+    Nâzguls.
+    Tuer un Galgal donne 30 points d'expérience.
+
+Les Dragons sont des animaux assez désagréables à rencontrer. Ils vous
+            ôtent jusqu'à n points de vie par coup. J'ai croisé un preux
+    chevalier (dont je tairai le nom ici) qui réussit à en apprivoiser
+    un en le frappant sur la tête du plat de son épée. Personnellement,
+    je n'y suis toujours pas arrivé.
+    Tuer un Dragon donne 30 points d'expérience.
+
+Les Nâzguls sont des galgaux devenus grands (encore nommés dans la tradition
+            orale Grands Galgaux). D'un tempéramment aggressif, ils vous
+    sucent le sang . Leur puissance de vol est plutôt impréssionnante et
+    ils réussissent parfois à vous faire tomber en plongeant sur vous.
+    Tuer un Nâzgul donne 40 points d'expérience.
+
+
+
+Les sphinx : Répondre juste à la question qu ' ils vous posent vous
+             rapporte 40 points d ' expérience .
+
+Les Fées : Certaines sont gentilles, certaines sont méchantes ...
+           De toute façon, elles vous soulagent d'un élément de votre sac.
+    Les fées sympathiques vous déchargent d'une potion empoisonnée ou
+    d'une arme ensorcellée, etc ... Les fées moins sympathiques, parfois
+    appelées sorcières, préfèrent votre armure de Mithril, voire votre
+    potion d'expérience.
+    Elles disparaissent dès leur bien- ou mé-fait accompli.
+    En fait le seul problème face à une fée, c'est que l'on ne sait pas si
+    elle est gentille ou méchante...
+    Tuer une Fée donne 15 points d'expérience. De plus, si vous tuez une fée
+    sympathique, elle vous pardonne et lors de son dernier soupir, vous donne
+    un objet.Par contre, une sorcière vous laissera un objet maléfique.
+
+Les Voleurs
+    Tuer un Voleur donne 30 points d'expérience. En fouillant un peu son
+    cadavre, vous devriez pouvoir trouver de l'or.
+
+Le naIn elfique : Bâtard d 'elfe et de nain , il vous proposera des
+                  échanges d 'objets avantageux .
+
+
+Sauron : Barbu, tordu, s'appuyant sur une canne noueuse qu'il subtilisa
+         étant jeune à une sorcière, est un Dieu.
+    Déja, le regarder a un effet fort négatif sur vos points de vie.
+    Si certains ont cru le tuer, c'est qu'ils avaient oublié qu'il ressuscite
+    régulièrement. Il se promène entre les niveaux 10 et 12 où il trouve une
+    humidité propre à soulager ses maux de dents.
+    Lorsque Sauron disparaît devant vos yeux, il vous laisse 50 points
+    d'expérience.
+
+Il y a encore bien d 'autres monstres à découvrir dans le labyrinthe de
+la Moria . Tous les monstres ne seront pas forcément mauvais ( Certains
+comme Morgoth ─ Ω ─ qui possède un Silmaril , vous le laissera ) .
+

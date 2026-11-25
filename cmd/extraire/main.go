@@ -1,8 +1,8 @@
 // Commande extraire produit les données du jeu à partir du fichier d'origine MORIA4.DON :
-// les textes français (internal/langue/fr_origine.txt) et les tables de règles
-// (internal/jeu/donnees_origine.go).
+// les textes français (internal/langue/fr_origine.txt), le manuel (manuel_fr.txt, depuis
+// MORIA.TXT) et les tables de règles (internal/jeu/donnees_origine.go).
 //
-// Le jeu ne lit jamais MORIA4.DON à l'exécution : ces deux fichiers sont générés une fois,
+// Le jeu ne lit jamais MORIA4.DON à l'exécution : ces fichiers sont générés une fois,
 // versionnés, et un test vérifie qu'ils correspondent toujours au fichier d'origine.
 //
 // Usage (depuis la racine du dépôt) :
@@ -39,6 +39,13 @@ func executer(racine string) error {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(racine, "internal", "langue", "fr_origine.txt"), textes, 0o644); err != nil {
+		return err
+	}
+	manuel, err := os.ReadFile(filepath.Join(racine, "legacy", "MORIA.TXT"))
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(racine, "internal", "langue", "manuel_fr.txt"), Manuel(manuel), 0o644); err != nil {
 		return err
 	}
 	tables, err := Tables(d)

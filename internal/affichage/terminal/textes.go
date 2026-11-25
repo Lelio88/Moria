@@ -1,0 +1,194 @@
+package terminal
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/Lelio88/moria/internal/jeu"
+	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/scores"
+)
+
+// Modes de TexteCause (0x22C8, regles/05 §5.1).
+const (
+	modeTable = 0  // table des scores : « tué par »
+	modeFin   = 10 // écran de fin : « Vous avez été tué par »
+	modeTiers = 35 // refus d'un nom : « a été tué par »
+)
+
+const (
+	causesLettres  = "fsezngrbaQ"
+	msgCauses      = 126
+	msgEsclave     = 69
+	msgGagne       = 142
+	msgPiecesDOr   = 415
+	msgQuelDommage = 419
+)
+
+// Clés des textes écrits en dur dans MORIA4.COM (fr.txt).
+const (
+	cleAuNiveau langue.Cle = "cause.au_niveau"
+	cleAvec     langue.Cle = "cause.avec"
+	clePiece    langue.Cle = "cause.piece"
+	cleDOr      langue.Cle = "cause.d_or"
+	cleBravo    langue.Cle = "fin.bravo"
+)
+
+// texteCause reproduit 0x22C8, suivi du nom du monstre pour les causes 1..35.
+func (a *Application) texteCause(c jeu.Cause, mode int) string {
+	switch {
+	case c.EstMonstre():
+		return a.texte(langue.Msg(msgCauses+mode)) + a.nomMonstre(int(c))
+	case c == jeu.CauseFolie:
+		return a.texte(langue.Msg(map[int]int{modeTable: 206, modeFin: 207, modeTiers: 208}[mode]))
+	case c == jeu.CauseAnneau && mode == modeFin:
+		return a.texte(langue.Msg(msgEsclave))
+	}
+	p := strings.IndexRune(causesLettres, rune(c)) + 1
+	return a.texte(langue.Msg(msgCauses + mode + p))
+}
+
+// nomMonstre reproduit 0x499 (article indéfini) : « un Orc », « une Araignée », « l'Air »,
+// « Morgoth » (regles/05 §5.1).
+func (a *Application) nomMonstre(i int) string {
+	return a.texte(articleIndefini(i)) + a.texte(langue.Nom("monstre", i))
+}
+
+func articleIndefini(i int) langue.Cle {
+	f := jeu.FicheEspece(i)
+	switch {
+	case f.Unique:
+		return "article.unique"
+	case f.Symbole == 'a':
+		return "article.elide"
+	case strings.ContainsRune("ACFs", f.Symbole):
+		return "article.une"
+	}
+	return "article.un"
+}
+
+// afficherScores reproduit 0x6F02 à partir de la ligne courante ; surligne doit être le
+// rang de la nouvelle entrée (-1 sinon).
+func (a *Application) afficherScores(surligne int) {
+	e := a.e
+	_, y := e.Curseur()
+	bord := func(g, d string) {
+		e.GotoXY(1, y)
+		e.Ecrire(g + strings.Repeat("─", Colonnes-2) + d)
+		y++
+	}
+	bord("┌", "┐")
+	e.GotoXY(1, y)
+	e.Ecrire("│")
+	e.GotoXY(34, y)
+	a.msg(msgTableScores)
+	e.GotoXY(Colonnes, y)
+	e.Ecrire("│")
+	y++
+	e.GotoXY(1, y)
+	e.Ecrire("│")
+	e.GotoXY(Colonnes, y)
+	e.Ecrire("│")
+	y++
+	for i, s := range a.table {
+		if y >= Lignes-1 {
+			break
+		}
+		e.GotoXY(1, y)
+		marque := "│"
+		if i == surligne {
+			marque = "►"
+		}
+		e.Ecrire(marque + s.Nom)
+		e.GotoXY(20, y)
+		e.Ecrire(a.ligneScore(s))
+		e.ClrEol()
+		e.GotoXY(Colonnes, y)
+		e.Ecrire("│")
+		y++
+	}
+	bord("└", "┘")
+	e.GotoXY(1, y)
+}
+
+func (a *Application) ligneScore(s scores.Entree) string {
+	t := a.texteCause(jeu.Cause(s.Cause), modeTable)
+	if s.Cause != scores.CauseVictoire {
+		t += a.texte(cleAuNiveau) + strconv.Itoa(s.Niveau)
+	}
+	t += a.texte(cleAvec) + strconv.Itoa(s.Or) + a.texte(clePiece)
+	if s.Or > 1 {
+		t += "s"
+	}
+	return t + a.texte(cleDOr)
+}
+
+// finDePartie reproduit 0x7364. Corrections : regles/05 B14 (la table de victoire ne
+// défile plus : elle commence ligne 5 comme pour une mort) et B10 (un abandon n'écrit rien).
+func (a *Application) finDePartie(nom string, fin jeu.Fin) error {
+	e := a.e
+	e.ClrScr()
+	if fin.Cause == jeu.CauseVictoire {
+		e.GotoXY(30, 2)
+		a.msg(msgGagne)
+		e.GotoXY(35, 3)
+		e.Ecrire(a.texte(cleBravo))
+	} else {
+		e.GotoXY(15, 3)
+		e.Ecrire(a.texteCause(fin.Cause, modeFin) + a.texte(cleAuNiveau) + strconv.Itoa(fin.Niveau) +
+			a.texte(cleAvec) + strconv.Itoa(fin.Or))
+		a.msg(msgPiecesDOr)
+		e.GotoXY(35, 4)
+		a.msg(msgQuelDommage)
+	}
+	rang := -1
+	if fin.Cause != jeu.CauseAbandon {
+		s := scores.Entree{Nom: nom, Niveau: fin.Niveau, Or: fin.Or, Cause: int(fin.Cause)}
+		a.table = a.table.Inserer(s)
+		if rang = a.table.Rang(s); rang >= 0 {
+			if err := a.table.Enregistrer(a.chemin); err != nil {
+				return err
+			}
+		}
+	}
+	e.GotoXY(1, 5)
+	a.afficherScores(rang)
+	e.GotoXY(60, Lignes)
+	a.encore()
+	return nil
+}
+
+// manuel reproduit 0x6921 : pages de 24 lignes, Espace pour la suite, F pour finir.
+// Correction de regles/05 B9 : le manuel est embarqué, il ne peut plus « manquer ».
+func (a *Application) manuel() {
+	lignes := langue.Manuel(a.langue())
+	e := a.e
+	for debut := 0; debut < len(lignes) && !a.quitter; debut += Lignes - 1 {
+		e.ClrScr()
+		for _, l := range lignes[debut:min(debut+Lignes-1, len(lignes))] {
+			e.Ecrire(tronquer(l, Colonnes))
+			e.WriteLn()
+		}
+		e.GotoXY(40, Lignes)
+		a.msg(82)
+		for !a.quitter {
+			k := a.touche()
+			if k.Car == 'f' || k.Car == 'F' {
+				return
+			}
+			if k.Car == ' ' {
+				break
+			}
+		}
+	}
+}
+
+func (a *Application) langue() string { return a.texte("langue.code") }
+
+func tronquer(s string, n int) string {
+	r := []rune(s)
+	if len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}

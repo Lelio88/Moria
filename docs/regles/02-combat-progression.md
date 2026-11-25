@@ -470,7 +470,7 @@ vainqueurs (cause 'g') sont classés avant tous les morts, puis par or décroiss
     quand même, sans plancher ni contrôle de mort. Correction : PVmax ≥ 1, et ne rien
     retirer si le niveau ne baisse pas.
 13. **Affichage de l'expérience** (0x3C3..0x408) : ordre niveau/points contraire à la
-    convention courant/maximum (cf. §6). Correction : `Exp points/palier suivant`.
+    convention courant/maximum (cf. §6). **Corrigé** : la barre montre `Exp points/palier suivant` (le niveau reste sur la fiche `c`).
 14. **`porte(0)` toujours vrai si un anneau quelconque est porté** (0x71D) : le type 0
     sert de « au moins un anneau » ; inoffensif tant que les types sont 1-based, à ne pas
     reproduire.

@@ -85,5 +85,5 @@ pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop      
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : règles d'origine extraites du code machine (cinq fiches `docs/regles/`), générateur Turbo Pascal et lecteur de `MORIA4.DON` en place.
-- **Focus immédiat** : cœur `internal/jeu` en commençant par le labyrinthe et son test de faisabilité, puis l'affichage terminal tcell pour une V1 jouable.
+- **Dernier focus** : V1 jouable en terminal sans objets ni monstres : données extraites, partie (vision, déplacements, escaliers, trappes, faim, soif, effets), affichage tcell, scores.
+- **Focus immédiat** : objets (génération, sac, commandes, effets), puis monstres (apparitions, IA, combat, XP, uniques) pour une V1 complète.
