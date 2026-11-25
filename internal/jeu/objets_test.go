@@ -140,3 +140,26 @@ func TestLettreDuSac(t *testing.T) {
 		}
 	}
 }
+
+func TestMagasin(t *testing.T) {
+	p := nouvelle(t, 1)
+	for y := 1; y <= Hauteur; y++ {
+		for x := 1; x <= Largeur; x++ {
+			if p.Etage().Carte.A(Position{Y: y, X: x}) == Magasin {
+				p.Joueur.Position = Position{Y: y, X: x}
+			}
+		}
+	}
+	if !p.AuMagasin() {
+		t.Fatal("le niveau 1 a un marchand")
+	}
+	p.Joueur.Or = 150
+	if a := p.Articles(CatArme); len(a) != 2 || a[0].Prix != 100 { // poignard et dague
+		t.Fatalf("articles à moins de 150 po : %+v", a)
+	}
+	p.Etage().Objets = nil
+	p.Appliquer(Commande{Type: CmdAcheter, Lettre: '2', Article: 1})
+	if p.Joueur.Or != 50 || len(p.Etage().Objets) != 1 || p.Etage().Objets[0].Type != 1 || p.Joueur.Nourriture != 1000 {
+		t.Fatalf("achat du poignard : or %d, objets %d", p.Joueur.Or, len(p.Etage().Objets))
+	}
+}

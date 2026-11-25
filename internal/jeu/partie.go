@@ -143,6 +143,7 @@ type Commande struct {
 	Direction Direction
 	Lettre    rune   // réponse : lettre du sac, pièce (a h c g) ou doigt ('1'..)
 	Texte     string // réponse : nom donné
+	Article   int    // achat : type de l'objet
 }
 
 // Deplacer construit la commande de déplacement.
@@ -247,6 +248,12 @@ func (p *Partie) lireCommande(c Commande) bool {
 		return true
 	case CmdRenommer:
 		p.selection(c.Type)
+	case CmdAcheter:
+		cat := CatArmure
+		if c.Lettre == '2' {
+			cat = CatArme
+		}
+		p.acheter(cat, c.Article)
 	case CmdEnlever:
 		p.enleverArmure()
 		return true

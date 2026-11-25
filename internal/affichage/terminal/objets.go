@@ -136,3 +136,62 @@ func (v *vuePartie) listeFiltree(cat jeu.Categorie) {
 	v.a.encore()
 	e.ClrScr()
 }
+
+// magasin reproduit l'échoppe 0x9554 : « 1   armure » / « 2   arme », puis la liste des
+// articles ; 2 et 8 (ou les flèches) déplacent le choix, Entrée achète, Échap sort.
+func (v *vuePartie) magasin() {
+	e := v.a.e
+	e.ClrScr()
+	e.GotoXY(30, 10)
+	e.Ecrire(v.a.texte("magasin.armure"))
+	e.GotoXY(30, 12)
+	e.Ecrire(v.a.texte("magasin.arme"))
+	k := v.a.touche()
+	cat, lettre := jeu.CatArmure, '1'
+	switch k.Car {
+	case '1':
+	case '2':
+		cat, lettre = jeu.CatArme, '2'
+	default:
+		e.ClrScr()
+		return
+	}
+	liste := "armure"
+	if cat == jeu.CatArme {
+		liste = "arme"
+	}
+	choix := 0
+	for !v.a.quitter {
+		articles := v.p.Articles(cat)
+		e.ClrScr()
+		e.GotoXY(1, 1)
+		e.Ecrire(v.a.texte("etat.or") + fmt.Sprint(v.p.Joueur.Or))
+		if len(articles) == 0 {
+			e.GotoXY(65, Lignes)
+			v.a.encore()
+			break
+		}
+		choix = min(choix, len(articles)-1)
+		for i, a := range articles {
+			e.GotoXY(5, 3+i)
+			marque := "  "
+			if i == choix {
+				marque = "► "
+			}
+			e.Ecrire(fmt.Sprintf("%s%-40s%6d%s", marque, v.a.texte(langue.Nom(liste, a.Type)), a.Prix, v.a.texte("magasin.po")))
+		}
+		k := v.a.touche()
+		switch {
+		case k.Car == '8' || k.Speciale == FlecheHaut:
+			choix = max(choix-1, 0)
+		case k.Car == '2' || k.Speciale == FlecheBas:
+			choix++
+		case k.Speciale == Entree:
+			v.jouer(jeu.Commande{Type: jeu.CmdAcheter, Lettre: lettre, Article: articles[choix].Type})
+		case k.Speciale == Echap || k.Car == ' ':
+			e.ClrScr()
+			return
+		}
+	}
+	e.ClrScr()
+}

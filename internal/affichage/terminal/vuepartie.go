@@ -73,6 +73,10 @@ func (v *vuePartie) toucher(k Touche) {
 	switch k.Car {
 	case 'i', '*':
 		v.inventaire()
+	case 'h':
+		if v.p.AuMagasin() {
+			v.magasin()
+		}
 	case '.':
 		v.jouer(jeu.Commande{Type: jeu.CmdAttendre})
 	case '<':
