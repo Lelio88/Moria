@@ -173,7 +173,3 @@ func (p *Partie) minuteries() {
 		}
 	}
 }
-
-// apparitions et tourDesMonstres sont complétées avec les monstres (regles/04 §3 et §4).
-func (p *Partie) apparitions()     {}
-func (p *Partie) tourDesMonstres() {}

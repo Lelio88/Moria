@@ -10,6 +10,7 @@ type Etage struct {
 	Cartographie   bool // parchemin topographique : structure montée en vert
 	EauEmpoisonnee bool
 	Objets         []*Objet
+	Monstres       []*Monstre // la tête de liste en premier
 }
 
 // Vu dit si la case a été découverte.
@@ -35,13 +36,17 @@ type Partie struct {
 	// bonusEnAttente : le joueur accéléré a une seconde commande dans ce tour.
 	bonusEnAttente bool
 	// reposAuto : le tour suivant un escalier est un repos sans touche (ds:B914).
-	reposAuto        bool
-	sac              []*Objet
-	equipement       Equipement
-	ident            identification
-	lots             int  // dernier lot de flèches (ds:E533)
-	anneauUniqueCree bool // l'Anneau unique existe (ds:ABAF)
-	attente          Question
+	reposAuto         bool
+	sac               []*Objet
+	equipement        Equipement
+	ident             identification
+	lots              int  // dernier lot de flèches (ds:E533)
+	anneauUniqueCree  bool // l'Anneau unique existe (ds:ABAF)
+	attente           Question
+	objetsEnAttente   [NiveauMax + 1][]*Objet   // posés à la génération du niveau
+	monstresEnAttente [NiveauMax + 1][]*Monstre // uniques posés à la génération
+	tues              [NbEspeces + 1]int        // tableau de chasse (ds:B9F5)
+	cumulXP           float64                   // reste du bonus de l'amulette d'expérience
 }
 
 // NouvellePartie reproduit 0x48B7 : création du héros, niveau 1, placement (0xEED5).
@@ -51,6 +56,7 @@ func NouvellePartie(g *hasard.Generateur, c Creation) *Partie {
 	p.kitDeDepart()
 	p.entrer(1)
 	p.tirerApparences()
+	p.poserUniques()
 	p.Joueur.Position = p.positionDeDepart()
 	p.avancer()
 	return p
@@ -74,6 +80,7 @@ func (p *Partie) entrer(n int) {
 		e := &Etage{Niveau: GenererNiveau(p.g, n)}
 		p.etages[n] = e
 		p.genererObjets(e)
+		p.deposerEnAttente(e)
 	}
 	p.Courant = n
 }

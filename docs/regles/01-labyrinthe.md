@@ -414,6 +414,8 @@ Garder intact l'algorithme de Kruskal, les salles et les tirages. Ajouter :
 
 ## 6. Bugs (récapitulatif)
 
+**Corrigés dans le remaster** : B1, B2, B3, B5, B6, B8, B9, B10 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+
 | N° | Gravité | Description | Correction |
 |---|---|---|---|
 | B1 | Haute | Chute à coordonnées identiques : on peut être emmuré dans un pilier. | **Corrigé** : atterrissage sur la salle libre la plus proche (§5.3-2). |

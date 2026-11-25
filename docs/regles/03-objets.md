@@ -537,6 +537,8 @@ laisser du matériel. » et commande `a` imposée.
 
 ## 6. Bugs
 
+**Corrigés dans le remaster** : B4, B5, B11, B15, B16 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+
 | # | Adresse | Bug | Correction proposée | Confiance |
 |---|---|---|---|---|
 | B1 | 0xB8B2 / 0x1086E | Table des dégâts lancés écrite au pas de 4 et lue au pas de 2 (`shl` unique) : type pair t → `b[t/2]`, type impair → 0. Dégâts réels : dague 6, massue 4, cimeterre 10, deux mains 7, hache 8, flèche sans arc 8, glace 15 ; poignard, lance, sabre, épée, elfique, arc, dague elfique, vampirique : 0 | lire `b[type]` (table du §4.6) | sûr |

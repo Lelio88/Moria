@@ -265,7 +265,9 @@ Les pertes de Force par les monstres ne touchent que la Force courante, pas Forc
 
 ### Gain à la mort d'un monstre (0x79EA, branche « avec XP ») — sûr
 
-Le champ utilisé est **f11** (copié en +0x06 de l'instance).
+**Correction (vérifiée dans le code)** : le champ f11 n'est pas utilisé. 0x79EA appelle d'abord
+0x1D47 (en 0x7B56), qui écrase +0x06 par la formule de la fiche 04 §5.4 ; c'est cette valeur
+qui entre ci-dessous dans `x`.
 
 ```
 x := m.xp (f11)
@@ -427,6 +429,8 @@ vainqueurs (cause 'g') sont classés avant tous les morts, puis par or décroiss
 égal, le nouveau passe devant. Le niveau d'expérience n'entre pas dans le score.
 
 ## Bugs
+
+**Corrigés dans le remaster** : B1, B2, B3, B4, B5, B11, B12, B13, B14 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
 
 1. **Palier 14 lu hors données** (0x10A12) — la boucle lit 14 paires alors que le fichier
    n'en contient que 13 : la 14e est faite du CR LF, soit 810. Au niveau 14, le plafond par

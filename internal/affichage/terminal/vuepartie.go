@@ -27,6 +27,7 @@ const (
 	ctrlH = 8
 	ctrlP = 16
 	ctrlS = 19
+	ctrlT = 20
 	ctrlV = 22
 )
 
@@ -88,6 +89,8 @@ func (v *vuePartie) toucher(k Touche) {
 		v.a.e.ClrScr()
 	case '?':
 		v.aide()
+	case ctrlT:
+		v.tableauDeChasse()
 	case 'c':
 		v.fiche()
 	case 's':
@@ -213,6 +216,9 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
 		}
 		return '☻', Blanc
 	}
+	if m := p.MonstreVisible(q); m != nil {
+		return m.SymboleVu, Blanc
+	}
 	et := p.Etage()
 	terrain := et.Carte.A(q)
 	if p.Courant == 1 && q == et.Montee && !p.SortieVisible() {
@@ -316,6 +322,49 @@ func (v *vuePartie) fiche() {
 			e.Ecrire("╟" + strings.Repeat("─", 21) + "┼" + strings.Repeat("─", 21) + "╢")
 		} else {
 			e.Ecrire("╚" + strings.Repeat("═", 21) + "╧" + strings.Repeat("═", 21) + "╝")
+		}
+	}
+	e.GotoXY(65, Lignes)
+	v.a.encore()
+	e.ClrScr()
+}
+
+// tableauDeChasse reproduit Ctrl+T (0x6A56) : nombre et nom des monstres tués, sur deux
+// colonnes ; Sauron et Morgoth à part, sans compte.
+func (v *vuePartie) tableauDeChasse() {
+	e := v.a.e
+	e.ClrScr()
+	v.a.msg(182)
+	e.Ecrire(" " + v.p.Joueur.Nom)
+	x, y := 1, 3
+	for i := 1; i <= jeu.NbEspeces; i++ {
+		f := jeu.FicheEspece(i)
+		n := v.p.Tues(i)
+		if n == 0 || i == jeu.EspeceSauron || i == jeu.EspeceMorgoth {
+			continue
+		}
+		e.GotoXY(x, y)
+		ligne := ""
+		if !f.Unique {
+			ligne = fmt.Sprintf("%4d ", n)
+		}
+		nom := " " + v.a.texte(langue.Nom("monstre", i))
+		if n > 1 && f.Symbole == 'E' {
+			nom = v.a.texte("chasse.yeux")
+		}
+		if n > 1 && f.Symbole != 'C' && f.Symbole != 'E' {
+			nom += "s"
+		}
+		e.Ecrire(ligne + nom)
+		if y++; y > jeu.Hauteur {
+			x, y = x+39, 3
+		}
+	}
+	for _, i := range []int{jeu.EspeceSauron, jeu.EspeceMorgoth} {
+		if v.p.Tues(i) != 0 {
+			e.GotoXY(x, y)
+			e.Ecrire("  " + v.a.texte(langue.Nom("monstre", i)))
+			y++
 		}
 	}
 	e.GotoXY(65, Lignes)

@@ -229,3 +229,62 @@ func (p *Partie) verifierCharge() {
 }
 
 const msgTropCharge = 328
+
+// retirable reproduit 0x8BD (sans l'effet) : une pièce portée maudite ne s'ôte pas.
+// Correction de regles/03 B11 : le maléfice de l'arme en main compte aussi.
+func (p *Partie) retirable(o *Objet) bool {
+	return !p.equipe(o) || !o.Malefice
+}
+
+// equipe dit si l'objet est porté (arme, armure, anneau…).
+func (p *Partie) equipe(o *Objet) bool {
+	eq := &p.equipement
+	if o == eq.Arme || o == eq.Armure || o == eq.Heaume || o == eq.Gantelets || o == eq.Cape {
+		return true
+	}
+	for k := 1; k <= p.Joueur.Doigts; k++ {
+		if eq.Anneaux[k] == o {
+			return true
+		}
+	}
+	return false
+}
+
+// desequiper ôte l'objet de l'équipement, avec ses effets sur la CA et l'arme.
+func (p *Partie) desequiper(o *Objet) {
+	eq := &p.equipement
+	j := &p.Joueur
+	switch o {
+	case eq.Arme:
+		eq.Arme, j.ClasseArme = nil, 0
+	case eq.Armure:
+		eq.Armure, j.CAArmure = nil, 0
+	case eq.Heaume:
+		eq.Heaume, j.CAHeaume = nil, 0
+	case eq.Gantelets:
+		eq.Gantelets = nil
+	case eq.Cape:
+		eq.Cape, j.Cape = nil, 0
+	}
+	for k := 1; k <= j.Doigts; k++ {
+		if eq.Anneaux[k] == o {
+			eq.Anneaux[k] = nil
+		}
+	}
+}
+
+// consommer retire une unité de l'objet du sac (une pile de flèches part entière) ; la
+// dernière unité quitte aussi l'équipement.
+func (p *Partie) consommer(o *Objet) {
+	if o.Quantite > 1 && !o.EstFleche() {
+		o.Quantite--
+		return
+	}
+	p.desequiper(o)
+	for i, x := range p.sac {
+		if x == o {
+			p.sac = append(p.sac[:i], p.sac[i+1:]...)
+			return
+		}
+	}
+}

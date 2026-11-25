@@ -270,23 +270,3 @@ func (p *Partie) escalierEn(q Position) bool {
 	}
 	return p.Courant != 1 || q != e.Montee || p.SortieVisible()
 }
-
-// Points d'accroche complétés par les objets et les monstres.
-func (p *Partie) quitterNiveau()              {}
-func (p *Partie) rouiller()                   {}
-func (p *Partie) attaquer(*Monstre)           {}
-func (p *Partie) monstreEn(Position) *Monstre { return nil }
-
-// Monstre est un monstre vivant ; complété avec les monstres (regles/04 §2).
-type Monstre struct {
-	Espece int
-}
-
-// rampant dit si l'espèce ne peut pas atteindre un joueur en lévitation (ds:B80F ∪ {g}).
-func (m *Monstre) rampant() bool {
-	switch especes[m.Espece].Symbole {
-	case 'S', 'A', 'R', 'L', 'W', 'g':
-		return true
-	}
-	return false
-}
