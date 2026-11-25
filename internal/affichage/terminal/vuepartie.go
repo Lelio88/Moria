@@ -237,6 +237,9 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
 		terrain = jeu.Sol
 	}
 	vu := et.Vu(q) && (!j.A(jeu.EffetAmnesique) || p.Visible(q))
+	if o := p.ObjetEn(q); o != nil && o.Detecte && !vu {
+		return o.Glyphe(), Blanc
+	}
 	if vu {
 		if o := p.ObjetEn(q); o != nil {
 			return o.Glyphe(), Blanc

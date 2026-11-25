@@ -90,7 +90,7 @@ func (p *Partie) MonstreVisible(q Position) *Monstre {
 	if m == nil || m.Invisible {
 		return nil
 	}
-	if p.Visible(q) || p.Joueur.A(EffetExtralucide) {
+	if p.Visible(q) || p.Joueur.A(EffetExtralucide) || p.monstresReveles {
 		return m
 	}
 	return nil

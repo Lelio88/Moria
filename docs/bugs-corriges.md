@@ -44,3 +44,6 @@ Une correction a toujours un test, qui échouerait avec le comportement d'origin
 | Chiffres et ponctuation désignent des objets ; aucune invite ne s'annule | [06 O7](./regles/06-objets-interface.md), [03 B13](./regles/03-objets.md) | Lettres seulement ; Échap annule | `TestSelection_lettre_invalide_ou_annulee` |
 | Trop chargé : on avance quand même, l'abandon imposé s'esquive | [06 O8](./regles/06-objets-interface.md) | Pas refusé tant qu'on est trop chargé | `TestTrop_charge_refuse_le_pas` |
 | Test de l'anneau d'identification sans contrôle de catégorie | [03 B3](./regles/03-objets.md) | Anneaux seulement | `TestEnfiler_et_oter_un_anneau` |
+| Messages de la potion désaltérante inversés | [02 B9](./regles/02-combat-progression.md) | « Ahh! » quand on avait soif, « Hips ! » sinon | `TestDesalterante_messages` |
+| Parchemin d'enchantement des armures muet pour le heaume et la cape | [03 B17](./regles/03-objets.md) | Message pour chaque pièce | `TestLire_effets` |
+| La démolition ouvre la bordure | [01 B4](./regles/01-labyrinthe.md) | Ni le cadre ni les piliers renforcés ne tombent | `TestDemolition_ne_perce_pas_le_cadre` |

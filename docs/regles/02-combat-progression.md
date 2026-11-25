@@ -430,7 +430,7 @@ vainqueurs (cause 'g') sont classés avant tous les morts, puis par or décroiss
 
 ## Bugs
 
-**Corrigés dans le remaster** : B1, B2, B3, B4, B5, B11, B12, B13, B14 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+**Corrigés dans le remaster** : B1, B2, B3, B4, B5, B9, B11, B12, B13, B14 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
 
 1. **Palier 14 lu hors données** (0x10A12) — la boucle lit 14 paires alors que le fichier
    n'en contient que 13 : la 14e est faite du CR LF, soit 810. Au niveau 14, le plafond par

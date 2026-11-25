@@ -537,7 +537,7 @@ laisser du matériel. » et commande `a` imposée.
 
 ## 6. Bugs
 
-**Corrigés dans le remaster** : B4, B5, B11, B15, B16 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+**Corrigés dans le remaster** : B3, B4, B5, B7, B11, B13, B15, B16, B17 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
 
 | # | Adresse | Bug | Correction proposée | Confiance |
 |---|---|---|---|---|

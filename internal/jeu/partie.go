@@ -46,6 +46,8 @@ type Partie struct {
 	attenteCmd        TypeCommande              // commande qui a posé la question
 	tourDiffere       bool                      // la commande coûte un tour, compté après la réponse
 	bonusDiffere      bool                      // … et c'était la commande bonus d'un joueur accéléré
+	monstresReveles   bool                      // parchemin « repérer les monstres », jusqu'à la commande suivante
+	nomPour           *Objet                    // objet dont le type attend un nom
 	objetsEnAttente   [NiveauMax + 1][]*Objet   // posés à la génération du niveau
 	monstresEnAttente [NiveauMax + 1][]*Monstre // uniques posés à la génération
 	tues              [NbEspeces + 1]int        // tableau de chasse (ds:B9F5)
@@ -213,6 +215,7 @@ func (p *Partie) repondre(c Commande) {
 // lireCommande reproduit 0xF020 ; elle dit si la commande a coûté un tour.
 func (p *Partie) lireCommande(c Commande) bool {
 	p.effacerLigne()
+	p.monstresReveles = false
 	if p.Joueur.Int < 1 {
 		p.terminer(CauseFolie)
 		return false
