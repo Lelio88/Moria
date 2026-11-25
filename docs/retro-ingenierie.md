@@ -1,7 +1,12 @@
 # Rétro-ingénierie de Moria (MORIA4.COM v4.1.1, AJM86)
 
 Ce que l'on sait du jeu d'origine, établi en lisant l'exécutable et ses données, puis en le
-faisant tourner sous DOSBox-X. Sert de référence à la réécriture en Go.
+faisant tourner sous DOSBox-X. Sert de référence à la réécriture en Go. Les fichiers d'origine
+sont intacts dans [`legacy/`](../legacy) ; les règles détaillées, sous-système par
+sous-système, sont dans [`regles/`](./regles) :
+[labyrinthe](./regles/01-labyrinthe.md), [combat et progression](./regles/02-combat-progression.md),
+[objets](./regles/03-objets.md), [monstres](./regles/04-monstres.md),
+[interface et partie](./regles/05-interface-partie.md). En cas d'écart, ces fiches font foi.
 
 ## L'exécutable
 
@@ -33,15 +38,15 @@ lit dans l'ordre :
 | 24 / 19 / 22 / 10 chaînes | couleurs des potions, matières des anneaux, bois des baguettes, gemmes |
 | 20 × 3 car. | syllabes des titres de parchemins |
 | 35 monstres | 11 entiers, 3 booléens, 16 fréquences (une par niveau, indice 0 inutilisé), symbole, nom |
-| noms d'objets | 24 potions, 23 parchemins, 20 anneaux, 22 baguettes, 11 armures, 15 armes, 10 amulettes |
+| noms d'objets | 24 potions, 24 parchemins, 19 anneaux, 22 baguettes, 11 armures, 15 armes, 10 amulettes |
 | 125 entiers | poids de génération de chaque objet, dans l'ordre ci-dessus |
 | 13 paires | paliers d'expérience (valeur × multiplicateur) : 10, 20, 40, 80, 160, 320, 640, 1280, 2200, 3700, 6000, 9000, 14000 |
 
-### Monstres : sens des champs (hypothèses, à confirmer en jeu)
+### Monstres : sens des champs (établi dans le code, voir regles/04-monstres.md)
 
-Ordre de lecture : PV max, niveau, dégâts, armure, vitesse, XP rapportée, ?, probabilité de
-sommeil (Huorn 80), capacité spéciale (chance, puissance), magie ; puis booléens
-« invisible » (Air), « immobile » (Œil, Huorn, Guetteur), « unique » (les sept boss). Article
+Ordre de lecture : PV, défense, niveau, dés de dégâts (nombre puis faces), XP, dé d'attaque,
+creusement des murs, chance et catégorie d'un objet porté, passe-muraille ; puis booléens
+« invisible », « endormi à la naissance », « unique ». Aucun champ de vitesse. Article
 féminin pour les symboles A, C, F, s.
 
 ## L'écran (observé)
