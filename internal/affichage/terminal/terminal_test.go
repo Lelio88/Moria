@@ -163,3 +163,20 @@ func TestManuel_et_aide(t *testing.T) {
 		t.Fatal("fiche de personnage absente")
 	}
 }
+
+func TestReglages_changer_de_langue(t *testing.T) {
+	cat, err := langue.Charger("fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	c := &consoleDeTest{touches: touches("R2F")}
+	app := NouvelleApplication(c, cat, filepath.Join(dir, "s.json"), func() uint32 { return 1 })
+	app.AvecReglages(filepath.Join(dir, "r.json"))
+	if err := app.Lancer(); err != nil {
+		t.Fatal(err)
+	}
+	if !c.vu("Réglages (langue)") || !c.vu("2  English") || !c.vu("Settings (language)") {
+		t.Fatal("le menu passe en anglais après le choix")
+	}
+}

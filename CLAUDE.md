@@ -85,5 +85,5 @@ pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop      
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : V1 jouable en terminal sans objets ni monstres : données extraites, partie (vision, déplacements, escaliers, trappes, faim, soif, effets), affichage tcell, scores.
-- **Focus immédiat** : objets (génération, sac, commandes, effets), puis monstres (apparitions, IA, combat, XP, uniques) pour une V1 complète.
+- **Dernier focus** : V1 complète en terminal : objets (24 potions, 24 parchemins, 22 baguettes, anneaux, amulettes, marchand), monstres (apparitions, uniques, IA, combats, XP), réglages de langue.
+- **Focus immédiat** : jouer la V1 pour repérer les écarts restants ; puis remappage des touches, difficulté, traduction anglaise complète, affichage Ebitengine.

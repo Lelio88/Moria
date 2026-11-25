@@ -35,7 +35,12 @@ type Application struct {
 	table   scores.Table
 	graine  func() uint32
 	quitter bool
+	// cheminReglages : fichier des réglages ; vide, le menu des réglages n'apparaît pas.
+	cheminReglages string
 }
+
+// AvecReglages active le menu des réglages, enregistrés dans chemin.
+func (a *Application) AvecReglages(chemin string) { a.cheminReglages = chemin }
 
 // NouvelleApplication prépare le programme. graine fournit la graine de chaque partie
 // (l'horloge dans cmd/moria, une valeur fixe dans les tests).
@@ -68,6 +73,10 @@ func (a *Application) Lancer() error {
 			}
 		case k.Car == 'f' || k.Car == 'F':
 			return nil
+		case (k.Car == 'r' || k.Car == 'R') && a.cheminReglages != "":
+			if err := a.reglages(); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -83,6 +92,10 @@ func (a *Application) menu() {
 	for i := 0; i < 4; i++ {
 		e.GotoXY(20, 15+2*i)
 		a.msg(msgChoix1 + i)
+	}
+	if a.cheminReglages != "" {
+		e.GotoXY(20, 13)
+		e.Ecrire(a.texte("menu.reglages"))
 	}
 	e.GotoXY(50, 23)
 	a.msg(msgVotreChoix)
@@ -151,7 +164,7 @@ func (a *Application) jouer() error {
 	}
 	p := jeu.NouvellePartie(hasard.Nouveau(a.graine()), c)
 	a.e.ClrScr()
-	vp := &vuePartie{a: a, p: p}
+	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(a.graine())}
 	vp.boucle()
 	if fin, ok := p.Terminee(); ok && !a.quitter {
 		return a.finDePartie(nom, fin)

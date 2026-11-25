@@ -53,7 +53,7 @@ jeu d'origine.
 | `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (repli sur le français). |
 | `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), chemin des scores, graine tirée de l'horloge (seul usage du temps). |
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
-| `internal/reglages` | Réglages de l'utilisateur, stockés dans `os.UserConfigDir()/moria`. |
+| `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue pour l'instant ; jamais les règles. Fichier absent ou illisible = jeu d'origine. |
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; fichier JSON `scores.json` dans `os.UserConfigDir()/moria` (l'ancien `MORIA4.SCR` perdait des entrées). |
 | `internal/affichage/terminal` | Écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), recopié par tcell (`Console`). Menu, nom, création, partie, fiche, aide, manuel, fin et scores. Testé avec une console qui rejoue des touches. |
 | `internal/affichage/fenetre` | Rendu Ebitengine : graphismes détaillés, même cœur. |
@@ -88,11 +88,19 @@ jeu d'origine.
 - **Difficulté** : les préréglages ne modifient que des paramètres du cœur (pas de code
   conditionnel dispersé) ; `PreReglageOrigine` reproduit le jeu d'origine.
 
+## Réglages
+
+| Réglage | Où | Effet |
+|---|---|---|
+| Langue | menu d'accueil, `R` ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français) |
+
 ## Stratégie de test
 
 - Tests table-driven, graine fixe, `go test -race -cover ./...` ; ≥ 80 % sur `internal/jeu`.
 - Sous `-race` (environ cent fois plus lent), les tests de propriété réduisent leur nombre de
   graines (`sousRace`, fichiers `race_*_test.go`) ; la propriété complète tourne sans `-race`.
+- **Parties au hasard** : `TestParties_au_hasard` joue des milliers de commandes tirées au
+  hasard sur 120 graines (aucune panique, jamais dans un mur, toute question a sa réponse).
 - **Faisabilité des niveaux** : test de propriété sur des milliers de graines. Dans chaque
   niveau, le joueur, les deux escaliers, les objets et les monstres uniques doivent être
   joignables, chute par trappe comprise (le bug d'origine est décrit dans `regles/01`).

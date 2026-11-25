@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
 )
@@ -37,6 +38,7 @@ type vuePartie struct {
 	p       *jeu.Partie
 	message []rune // ligne de messages (peut déborder sur la ligne 2)
 	son     bool
+	de      *hasard.Generateur // hasard de l'affichage (hallucinations)
 }
 
 // boucle lit les touches jusqu'à la fin de la partie (0xF5F2 côté affichage).
@@ -209,17 +211,43 @@ func (v *vuePartie) redessiner() {
 	e.GotoXY(x, y)
 }
 
+// dessinerCarte reproduit 0x11FC. Désorienté, le joueur reste au centre de l'écran et la
+// carte glisse autour de lui (décalage de 0xE5C).
 func (v *vuePartie) dessinerCarte() {
 	e := v.a.e
+	dy, dx := 0, 0
+	if j := v.p.Joueur; j.A(jeu.EffetDesoriente) {
+		dy, dx = 12-j.Position.Y, 39-j.Position.X
+		for y := 2; y <= jeu.Hauteur+1; y++ {
+			e.GotoXY(1, y)
+			e.ClrEol()
+		}
+	}
 	for y := 1; y <= jeu.Hauteur; y++ {
 		for x := 1; x <= jeu.Largeur; x++ {
+			sy, sx := y+dy, x+dx
+			if sy < 1 || sy > jeu.Hauteur || sx < 1 || sx > jeu.Largeur {
+				continue
+			}
 			r, c := v.cellule(jeu.Position{Y: y, X: x})
-			e.GotoXY(x, y+1)
+			e.GotoXY(sx, sy+1)
 			e.Couleur(c)
 			e.Ecrire(string(r))
 		}
 	}
 	e.Couleur(Blanc)
+}
+
+// halluciner : sous hallucination, monstres et objets changent d'aspect à chaque dessin
+// (0xA9F tire un glyphe au hasard). Le hasard est celui de l'affichage, pas de la partie.
+func (v *vuePartie) halluciner(r rune, monstre bool) rune {
+	if !v.p.Joueur.A(jeu.EffetHallucine) {
+		return r
+	}
+	if monstre {
+		return jeu.FicheEspece(v.de.Intn(jeu.NbEspeces) + 1).Symbole
+	}
+	return []rune("$:¡?°/⌂=☼")[v.de.Intn(9)]
 }
 
 // cellule renvoie ce que montre la case q (0x11FC et 0xA9F).
@@ -233,7 +261,7 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
 		return '☻', Blanc
 	}
 	if m := p.MonstreVisible(q); m != nil {
-		return m.SymboleVu, Blanc
+		return v.halluciner(m.SymboleVu, true), Blanc
 	}
 	et := p.Etage()
 	terrain := et.Carte.A(q)
@@ -246,7 +274,7 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
 	}
 	if vu {
 		if o := p.ObjetEn(q); o != nil {
-			return o.Glyphe(), Blanc
+			return v.halluciner(o.Glyphe(), false), Blanc
 		}
 		return terrain.Glyphe(), Blanc
 	}
