@@ -469,7 +469,7 @@ Le Guetteur a une fiche mais aucune création (B1).
 
 ## 7. Bugs
 
-**Corrigés dans le remaster** : B2, B4, B5, B6, B10, B12, B13, B14, B17, B18 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+**Corrigés dans le remaster** : B2, B3, B4, B5, B6, B7, B10, B12, B13, B14, B17, B18 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
 
 | # | Gravité | Bug | Preuve | Correction proposée |
 |---|---|---|---|---|

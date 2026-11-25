@@ -57,9 +57,15 @@ func (p *Partie) avancer() {
 func (p *Partie) milieuDuTour() bool {
 	if p.Joueur.Nourriture%periodeApparitions == 0 {
 		p.apparitions()
+		if p.porteAnneau(anneauMonstres) || p.porteAmulette(amuletteMonstres) {
+			p.apparitions()
+			p.apparitions()
+			p.apparitions()
+		}
 	}
 	p.digerer()
 	p.minuteries()
+	p.annulation()
 	if p.fin != nil {
 		return true
 	}
@@ -84,6 +90,7 @@ func (p *Partie) finDuTour() {
 	case j.compteRegen > 0:
 		j.compteRegen--
 	}
+	p.regenerationAnneaux()
 	if j.PV <= 0 {
 		p.terminer(CauseImprudence)
 		return
@@ -97,6 +104,7 @@ func (p *Partie) finDuTour() {
 			p.msg(msgMoinsRalenti)
 		}
 	}
+	p.anneauxDeFinDeTour()
 }
 
 // digerer reproduit 0xA518 (faim) et la fin de cette routine (soif).
@@ -106,7 +114,11 @@ func (p *Partie) digerer() {
 		p.terminer(CauseEpuisement)
 		return
 	}
-	j.Nourriture--
+	if !p.digere() {
+		p.soifDuTour()
+		return
+	}
+	p.consommerNourriture()
 	switch {
 	case j.Nourriture < faimMortelle:
 		p.terminer(CauseFaim)
@@ -126,6 +138,13 @@ func (p *Partie) digerer() {
 	case j.Nourriture == faimAnnonce:
 		p.msg(-msgFaim)
 	}
+	p.soifDuTour()
+}
+
+// soifDuTour : fin de 0xA518, l'amulette de dessèchement puis les annonces de soif.
+func (p *Partie) soifDuTour() {
+	j := &p.Joueur
+	p.dessecher()
 	switch j.Soif() {
 	case soifAnnonce1:
 		p.msg(-msgSoif1)

@@ -48,6 +48,7 @@ type Partie struct {
 	bonusDiffere      bool                      // … et c'était la commande bonus d'un joueur accéléré
 	monstresReveles   bool                      // parchemin « repérer les monstres », jusqu'à la commande suivante
 	nomPour           *Objet                    // objet dont le type attend un nom
+	objetDirige       *Objet                    // baguette ou objet à lancer qui attend sa direction
 	objetsEnAttente   [NiveauMax + 1][]*Objet   // posés à la génération du niveau
 	monstresEnAttente [NiveauMax + 1][]*Monstre // uniques posés à la génération
 	tues              [NbEspeces + 1]int        // tableau de chasse (ds:B9F5)

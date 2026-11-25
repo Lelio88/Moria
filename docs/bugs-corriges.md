@@ -47,3 +47,12 @@ Une correction a toujours un test, qui échouerait avec le comportement d'origin
 | Messages de la potion désaltérante inversés | [02 B9](./regles/02-combat-progression.md) | « Ahh! » quand on avait soif, « Hips ! » sinon | `TestDesalterante_messages` |
 | Parchemin d'enchantement des armures muet pour le heaume et la cape | [03 B17](./regles/03-objets.md) | Message pour chaque pièce | `TestLire_effets` |
 | La démolition ouvre la bordure | [01 B4](./regles/01-labyrinthe.md) | Ni le cadre ni les piliers renforcés ne tombent | `TestDemolition_ne_perce_pas_le_cadre` |
+| Objet lancé qui retombe une case trop court | [02 B7](./regles/02-combat-progression.md) | Recul seulement contre un mur | `TestLancer_contre_un_mur` |
+| Jet réussi en aveugle : « Vous n'avez rien ! » | [02 B6](./regles/02-combat-progression.md) | « Vous avez atteint un monstre. » | `TestLancer_une_fleche` |
+| Table des dégâts lancés lue au mauvais pas : épée lancée à 0 | [03 B1](./regles/03-objets.md) | Dégâts du bon type | `TestLancer_une_fleche` |
+| « Le monstre vous gêne ! » après avoir déséquipé l'objet | [03 B12](./regles/03-objets.md) | Contrôle avant de déséquiper | `TestLancer_une_fleche` |
+| Baguette d'invisibilité qui téléporte aussi | [03 B9](./regles/03-objets.md) | Invisibilité seule | `TestBaguette_de_combat` |
+| Coupe-doigt : mauvais doigt vidé, anneau dupliqué | [03 B2](./regles/03-objets.md) | Le doigt de l'anneau disparaît, les suivants glissent | `TestCoupe_doigt` |
+| Baguettes de combat et d'absorption : un monstre à 0 PV survit | [04 B3](./regles/04-monstres.md) | Mort à 0 PV partout | `TestBaguette_de_combat` |
+| Transmorphie incomplète | [04 B7](./regles/04-monstres.md) | Toute la fiche de la nouvelle espèce | `TestBaguette_de_combat` |
+| La construction écrit │ sur un pilier | [01 B12](./regles/01-labyrinthe.md) | ┼ sur un pilier ; le cadre ne bouge pas | `TestBaguette_de_combat` |

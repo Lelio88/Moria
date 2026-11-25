@@ -414,7 +414,7 @@ Garder intact l'algorithme de Kruskal, les salles et les tirages. Ajouter :
 
 ## 6. Bugs (récapitulatif)
 
-**Corrigés dans le remaster** : B1, B2, B3, B5, B6, B8, B9, B10 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
+**Corrigés dans le remaster** : B1, B2, B3, B4, B5, B6, B8, B9, B10, B12 (détail et tests dans [`bugs-corriges.md`](../bugs-corriges.md)).
 
 | N° | Gravité | Description | Correction |
 |---|---|---|---|

@@ -162,10 +162,6 @@ func (p *Partie) enfilerSeul(o *Objet) {
 	p.apresEnfilage(o)
 }
 
-// apresEnfilage applique les anneaux qui agissent à l'enfilage (identification, coupe-doigt) ;
-// complétée avec les effets des anneaux.
-func (p *Partie) apresEnfilage(*Objet) {}
-
 // porteAnneau reproduit 0x6D5 : un doigt porte un anneau de type t (lévitation et faiblesse
 // doivent en plus être chargés). Correction de regles/02 B14 : le type 0 ne veut rien dire.
 func (p *Partie) porteAnneau(t int) bool {

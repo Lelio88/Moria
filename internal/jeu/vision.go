@@ -71,6 +71,3 @@ func (p *Partie) eclairer(q Position) {
 		}
 	}
 }
-
-// chargeDetection est complétée avec les anneaux (regles/03 §4.3).
-func (p *Partie) chargeDetection() bool { return false }
