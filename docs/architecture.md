@@ -1,0 +1,106 @@
+# Architecture de Moria (remaster Go)
+
+## Vue d'ensemble
+
+Le jeu est un **cœur pur et déterministe** (`internal/jeu`) que des **affichages** pilotent :
+ils traduisent les touches en commandes, appellent le cœur, puis dessinent l'état qu'il expose.
+Le cœur ne connaît ni l'écran, ni le clavier, ni l'horloge, ni le disque. Toute l'aléa passe par
+le générateur Turbo Pascal de `internal/hasard` : une partie est entièrement définie par sa
+graine et la suite des commandes reçues, ce qui rend chaque règle testable et chaque bug
+reproductible.
+
+Les règles reproduisent le Moria d'origine (v4.1.1), établies par rétro-ingénierie dans
+[`regles/`](./regles). Les bugs de l'original sont corrigés et listés dans
+[`bugs-corriges.md`](./bugs-corriges.md) ; les ajouts du remaster (réglages, langues,
+difficulté, graphismes) sont des options autour du cœur, dont le préréglage par défaut est le
+jeu d'origine.
+
+## Couches
+
+```
+ ┌───────────────────────────── cmd/moria ─────────────────────────────┐
+ │  lit les réglages, choisit l'affichage, lance la boucle de partie   │
+ └──────────────┬───────────────────────────────────────┬──────────────┘
+                │                                       │
+ ┌──────────────▼──────────────┐         ┌──────────────▼──────────────┐
+ │ internal/affichage/terminal │         │ internal/affichage/fenetre  │
+ │ tcell : grille 80×25,       │         │ Ebitengine : tuiles,        │
+ │ couleurs, saisie clavier    │         │ animations, souris          │
+ └──────────────┬──────────────┘         └──────────────┬──────────────┘
+                │  commandes ↓        état + événements ↑ │
+ ┌──────────────▼───────────────────────────────────────▼──────────────┐
+ │ internal/jeu — règles pures : carte, labyrinthe, joueur, monstres,  │
+ │ objets, combat, tour de jeu ; aucune E/S                            │
+ └───────┬──────────────────────┬──────────────────────┬───────────────┘
+         │                      │                      │
+ ┌───────▼───────┐   ┌──────────▼─────────┐   ┌────────▼────────┐
+ │internal/hasard│   │internal/langue     │   │internal/scores  │
+ │aléa Turbo     │   │clés → textes (fr   │   │table des        │
+ │Pascal         │   │d'origine, en…)     │   │meilleurs scores │
+ └───────────────┘   └────────────────────┘   └─────────────────┘
+
+ Outillage hors exécution : internal/origine (lit legacy/MORIA4.DON) → données du projet.
+ internal/reglages (touches, langue, difficulté, affichage) est lu par cmd/moria et les affichages.
+```
+
+## Catalogue des paquets
+
+| Package | Rôle |
+|---|---|
+| `internal/hasard` | Générateur de Turbo Pascal (graine × 134775813 + 1 ; `Random(n)` = mot haut mod n). Seule source d'aléa du cœur, pour la fidélité des distributions et la reproductibilité. |
+| `internal/origine` | Déchiffre et découpe `MORIA4.DON` (textes CP437, 35 monstres, objets, poids, paliers d'expérience). Sert à produire les données du projet ; le jeu n'en dépend pas à l'exécution. |
+| `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. |
+| `internal/langue` | Résout les clés de messages vers la langue choisie ; le français reprend les textes d'origine. |
+| `internal/reglages` | Réglages de l'utilisateur, stockés dans `os.UserConfigDir()/moria`. |
+| `internal/scores` | Meilleurs scores, avec un format propre (l'ancien `MORIA4.SCR` avait plusieurs bugs). |
+| `internal/affichage/terminal` | Rendu tcell fidèle à l'écran d'origine : message en ligne 0, carte, état en ligne 24. |
+| `internal/affichage/fenetre` | Rendu Ebitengine : graphismes détaillés, même cœur. |
+
+## Règles de couplage
+
+| Package | Peut importer | Ne doit jamais importer |
+|---|---|---|
+| `internal/jeu` | `hasard`, `langue` (clés seulement), stdlib pure | `affichage/*`, `reglages`, `os`, `time`, `math/rand`, tcell, Ebitengine |
+| `internal/affichage/*` | `jeu`, `langue`, `reglages`, sa bibliothèque de rendu | l'autre affichage |
+| `internal/origine` | stdlib | `jeu` (il ne sert qu'à l'outillage) |
+| `cmd/moria` | tout `internal/` | — |
+
+## Patterns imposés
+
+- **Déterminisme** : le cœur reçoit son `*hasard.Generateur` à la construction. Un test fixe la
+  graine et vérifie un résultat exact.
+  ```go
+  p := jeu.NouvellePartie(hasard.Nouveau(42), jeu.PreReglageOrigine)
+  p.Appliquer(jeu.Deplacer(jeu.Haut))
+  ```
+- **Fidélité tracée** : une fonction qui reproduit une règle d'origine cite sa fiche et
+  l'adresse du code machine en commentaire (ex. « regles/02, 0x8573 »).
+- **Bug corrigé = écart documenté** : la correction cite le numéro du bug de la fiche et a
+  son test, qui échouerait avec le comportement d'origine.
+- **Difficulté** : les préréglages ne modifient que des paramètres du cœur (pas de code
+  conditionnel dispersé) ; `PreReglageOrigine` reproduit le jeu d'origine.
+
+## Stratégie de test
+
+- Tests table-driven, graine fixe, `go test -race -cover ./...` ; ≥ 80 % sur `internal/jeu`.
+- **Faisabilité des niveaux** : test de propriété sur des milliers de graines. Dans chaque
+  niveau, le joueur, les deux escaliers, les objets et les monstres uniques doivent être
+  joignables, chute par trappe comprise (le bug d'origine est décrit dans `regles/01`).
+- Une règle douteuse se vérifie sur l'original avec le banc DOSBox-X ; le résultat va dans la
+  fiche (« vérifié en jeu »).
+
+## Anti-patterns à éviter
+
+- ❌ `math/rand`, `time.Now()` ou une lecture de fichier dans `internal/jeu`.
+- ❌ Un texte affiché au joueur écrit en dur dans le code.
+- ❌ « Améliorer » une règle d'origine sans qu'elle soit un bug documenté ou une option de difficulté.
+- ❌ Modifier un fichier de `legacy/` ou retirer `.gitattributes`.
+- ❌ Piloter DOSBox-X au premier plan (SendKeys, capture du bureau visible).
+
+## Dépendances externes
+
+| Dépendance | Usage |
+|---|---|
+| `github.com/gdamore/tcell/v2` | Affichage terminal multiplateforme (V1) |
+| Ebitengine | Affichage en fenêtre (étape graphique) |
+| DOSBox-X (local, `_outils/`) | Banc d'observation du jeu d'origine, non versionné |

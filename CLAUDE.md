@@ -1,0 +1,87 @@
+# Moria — Contexte d'Opération et Garde-Fous Agentiques
+
+Résolvez les problèmes sans introduire de régression ni de dette technique architecturale.
+
+## I. Finalité
+
+**Application** : Moria — remaster en Go du rogue-like DOS français *Moria* v4.1.1 (AJM86, Turbo Pascal) : 15 niveaux de labyrinthe, or à remonter, Silmaril à reprendre à Morgoth.
+**Objectif** : rejouer le jeu d'origine **à l'identique dans ses règles**, bugs corrigés, avec ce qu'un remaster apporte : réglages, remappage des touches, langues, difficulté, puis graphismes en fenêtre. Un seul exécutable sans installation (Windows, Linux, macOS).
+
+## II. Architecture
+
+**Modèle** : cœur de jeu pur et déterministe, piloté par des affichages interchangeables (terminal tcell, puis fenêtre Ebitengine).
+
+**Détails complets** (diagramme, règles de couplage, déterminisme, stratégie de test) : voir [`docs/architecture.md`](./docs/architecture.md). **Règles du jeu d'origine** : [`docs/regles/`](./docs/regles) (une fiche par sous-système, adresses du code machine à l'appui) et [`docs/retro-ingenierie.md`](./docs/retro-ingenierie.md).
+
+Topologie rapide :
+- `internal/hasard` — générateur Turbo Pascal à graine explicite (seule source d'aléa du jeu)
+- `internal/origine` — lecture de `MORIA4.DON` d'origine (outillage, jamais utilisé à l'exécution)
+- `internal/jeu` — règles : carte, labyrinthe, joueur, monstres, objets, tour de jeu
+- `internal/affichage/terminal`, `internal/affichage/fenetre` — rendu et saisie
+- `internal/reglages`, `internal/langue`, `internal/scores` — configuration, textes, meilleurs scores
+- `cmd/moria` — point d'entrée
+- `legacy/` — fichiers d'origine intacts (référence, non embarqués)
+
+## III. Pile Technologique
+
+*Versions contraintes par `go.mod`. N'introduisez aucune dépendance alternative sans approbation.*
+
+- **Langage** : Go 1.26 (module `github.com/Lelio88/moria`)
+- **Terminal** : `github.com/gdamore/tcell/v2` (validé ; multiplateforme)
+- **Fenêtre** : Ebitengine (validé pour l'étape graphique)
+- Rien d'autre : bibliothèque standard en priorité.
+
+## IV. Garde-Fous non négociables
+
+1. **Règles exactes de l'original.** Toute règle de jeu s'appuie sur une fiche de `docs/regles/` (formule, adresse). Un écart n'est permis que pour **corriger un bug** (consigné dans la fiche et dans `docs/bugs-corriges.md`) ou comme **option de difficulté non choisie par défaut**. Le préréglage par défaut est le jeu d'origine. Aucune option « mode bugs d'origine ».
+2. **Cœur pur.** `internal/jeu` n'importe ni affichage, ni `os`, ni horloge, ni `math/rand` : tout l'aléa passe par `internal/hasard`, toute entrée par des commandes, toute sortie par l'état et des événements. Une partie = une graine + une suite de commandes.
+3. **Dépendances à sens unique** : affichages → cœur, jamais l'inverse ; le cœur ignore tcell et Ebitengine.
+4. **Aucun texte joueur en dur** dans le code : clés de messages résolues par `internal/langue` (français d'origine, autres langues traduites).
+5. **`legacy/` est intouchable**, et `.gitattributes` (`* -text`) ne se retire pas (CP437 et binaires).
+6. **Niveaux toujours faisables** : tout générateur de niveau est couvert par un test de propriété sur des milliers de graines (joueur, escaliers, objets et uniques joignables).
+7. **Banc DOSBox-X en arrière-plan uniquement** (`_outils/pilote.ps1`, bureau Windows caché) : ne jamais prendre le focus ni l'écran de l'utilisateur.
+
+## V. Flux de Travail (Explore → Plan → Code → Verify)
+
+1. **Exploration** — lire la fiche de règles concernée et les fichiers adjacents pour calquer les patterns
+2. **Planification** — soumettre l'approche à l'utilisateur pour les changements non triviaux
+3. **TDD** — écrire le test en premier (table-driven, graine fixée), vérifier qu'il échoue, **ne plus l'altérer**
+4. **Implémentation** — code minimal pour faire passer le test
+5. **Vérification** — `gofmt -l . && go vet ./... && go test -race -cover ./...`
+
+**Auto-documentation des packages (règle transverse)** — tout nouveau package / fichier principal publie en tête un commentaire-doc couvrant :
+1. **Ce que fait le package** — une phrase de résumé
+2. **Les choix non-évidents et leur motivation** — notamment le lien vers la règle d'origine qu'il reproduit
+3. **Les invariants à préserver**
+4. **Un exemple d'usage canonique** — si l'API n'est pas évidente
+
+Cette discipline permet à `/claude-md` et aux futurs contributeurs de reconstruire la rationale sans dépendre de docs externes périssables.
+
+## VI. Commandes de Développement
+
+```bash
+go build -o moria.exe ./cmd/moria          # exécutable (non versionné)
+gofmt -l . && go vet ./...                 # format + analyse
+go test -race -cover ./...                 # tests (le hasard est à graine fixe)
+cd _outils/desasm && go run annote.go ../../legacy/MORIA4.COM ../../legacy/MORIA4.DON .   # désassemblage commenté (local)
+pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop                 # banc DOSBox-X (local)
+```
+
+## VII. Maintenance documentaire
+
+**Règle d'or** : le diff du code et le diff de la doc correspondante doivent être dans **le même commit**.
+
+| Modification | Fichier à mettre à jour |
+|---|---|
+| Règle d'origine établie, corrigée ou vérifiée en jeu | Fiche concernée de `docs/regles/` |
+| Bug de l'original corrigé | `docs/bugs-corriges.md` + section « Bugs » de la fiche |
+| Nouveau paquet ou changement de couplage | `docs/architecture.md` + § II |
+| Nouvelle option (réglage, difficulté, langue, touche) | `docs/architecture.md` § Réglages |
+| Découverte sur le format des fichiers d'origine | `docs/retro-ingenierie.md` |
+| Changement de dépendance | § III + `go.mod` |
+| Nouvel anti-pattern découvert | Section « Anti-patterns » de `docs/architecture.md` |
+
+## VIII. Contexte de Session
+
+- **Dernier focus** : règles d'origine extraites du code machine (cinq fiches `docs/regles/`), générateur Turbo Pascal et lecteur de `MORIA4.DON` en place.
+- **Focus immédiat** : cœur `internal/jeu` en commençant par le labyrinthe et son test de faisabilité, puis l'affichage terminal tcell pour une V1 jouable.
