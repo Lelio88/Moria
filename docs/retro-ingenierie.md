@@ -35,11 +35,15 @@ lit dans l'ordre :
 | 109 chaînes de 30 car. | messages courts, causes de mort, épitaphes |
 | 25 chaînes de 15 car. | fragments (« ration », « potion », « pièces d'or »…) |
 | 4×2 entiers | vecteurs de direction |
+| 34 entiers | nombre de noms par catégorie (24, 24, 19, 22, 11, 15, 10), puis objets posés par niveau : 9 bases, 9 tirages, 9 bonus de la catégorie favorisée |
+| 34 entiers | nombre de noms par catégorie (24, 24, 19, 22, 11, 15, 10), puis objets posés par niveau : 9 bases, 9 tirages, 9 bonus de catégorie favorisée |
 | 24 / 19 / 22 / 10 chaînes | couleurs des potions, matières des anneaux, bois des baguettes, gemmes |
 | 20 × 3 car. | syllabes des titres de parchemins |
 | 35 monstres | 11 entiers, 3 booléens, 16 fréquences (une par niveau, indice 0 inutilisé), symbole, nom |
 | noms d'objets | 24 potions, 24 parchemins, 19 anneaux, 22 baguettes, 11 armures, 15 armes, 10 amulettes |
 | 125 entiers | poids de génération de chaque objet, dans l'ordre ci-dessus |
+| 109 entiers | conservation des 24 parchemins, charges des 22 baguettes, CA des 11 armures, bonus des 15 armes, portée des baguettes, dégâts lancés des armes |
+| 11 + 15 paires | prix des armures puis des armes au magasin (centaines, unités) |
 | 13 paires | paliers d'expérience (valeur × multiplicateur) : 10, 20, 40, 80, 160, 320, 640, 1280, 2200, 3700, 6000, 9000, 14000 |
 
 ### Monstres : sens des champs (établi dans le code, voir regles/04-monstres.md)

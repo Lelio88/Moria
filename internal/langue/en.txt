@@ -1,0 +1,1 @@
+# English translation. Missing keys fall back to French.

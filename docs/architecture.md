@@ -50,7 +50,8 @@ jeu d'origine.
 | `internal/hasard` | Générateur de Turbo Pascal (graine × 134775813 + 1 ; `Random(n)` = mot haut mod n). Seule source d'aléa du cœur, pour la fidélité des distributions et la reproductibilité. |
 | `internal/origine` | Déchiffre et découpe `MORIA4.DON` (textes CP437, 35 monstres, objets, poids, paliers d'expérience). Sert à produire les données du projet ; le jeu n'en dépend pas à l'exécution. |
 | `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. |
-| `internal/langue` | Résout les clés de messages vers la langue choisie ; le français reprend les textes d'origine. |
+| `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (repli sur le français). |
+| `cmd/extraire` | Génère `internal/langue/fr_origine.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Réglages de l'utilisateur, stockés dans `os.UserConfigDir()/moria`. |
 | `internal/scores` | Meilleurs scores, avec un format propre (l'ancien `MORIA4.SCR` avait plusieurs bugs). |
 | `internal/affichage/terminal` | Rendu tcell fidèle à l'écran d'origine : message en ligne 0, carte, état en ligne 24. |
@@ -63,6 +64,7 @@ jeu d'origine.
 | `internal/jeu` | `hasard`, `langue` (clés seulement), stdlib pure | `affichage/*`, `reglages`, `os`, `time`, `math/rand`, tcell, Ebitengine |
 | `internal/affichage/*` | `jeu`, `langue`, `reglages`, sa bibliothèque de rendu | l'autre affichage |
 | `internal/origine` | stdlib | `jeu` (il ne sert qu'à l'outillage) |
+| `cmd/extraire` | `origine` | `jeu`, `langue` (il écrit leurs fichiers, ne les importe pas) |
 | `cmd/moria` | tout `internal/` | — |
 
 ## Patterns imposés
