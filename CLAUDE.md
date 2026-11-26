@@ -88,5 +88,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : panneau de la fenêtre sous la carte (journal, équipement, sac), souris (bulles, menu d'actions), réglage Détails.
-- **Focus immédiat** : améliorations dans l'ordre choisi : animations et éclairage, puis son (musiques libres à choisir à l'écoute), rediffusions et défi du jour, vue première personne.
+- **Dernier focus** : événements du cœur, animations de la carte, lumière de torche, filtre cathodique, réglages Animations et Cathodique.
+- **Focus immédiat** : son (bruitages branchés sur les événements, musiques libres à choisir à l'écoute), puis rediffusions et défi du jour, vue première personne.

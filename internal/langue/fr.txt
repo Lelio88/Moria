@@ -1,4 +1,6 @@
 # Textes français écrits en dur dans MORIA4.COM, et textes propres au remaster.
+# Le remaster réécrit ici quelques messages d'origine (fr_origine.txt reste intact).
+msg.42 "Salut à toi, âme téméraire ...."
 prefixe.faim "Faim "
 prefixe.soif "Soif "
 eau.plouf "Plouf! "
@@ -43,7 +45,9 @@ fiche.ca "C A         :"
 msg.319 " 4 ◄  mouvement vers la gauche de l'écran"
 msg.320 " 6 ►  mouvement vers la droite de l'écran"
 objet.parenthese " ("
-objet.parenthese_fin "/)"
+# « (b/) » dans l'original : la lettre prise dans le sac, dite plus clairement.
+objet.lettre " (sac : "
+objet.lettre_fin ")"
 article.le " le "
 article.la " la "
 ponctuation.point ". "
@@ -197,3 +201,9 @@ effet.protege "protégé"
 effet.extralucide "extralucide"
 effet.paralyse "paralysé"
 effet.ralenti "ralenti"
+# Animations et filtre cathodique de la fenêtre.
+reglages.animations "Animations"
+reglages.cathodique "Cathodique"
+animations.completes "complètes"
+animations.reduites "réduites"
+animations.aucune "aucune"

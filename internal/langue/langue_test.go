@@ -1,6 +1,9 @@
 package langue
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCharger_textes_d_origine(t *testing.T) {
 	fr, err := Charger("fr")
@@ -12,7 +15,8 @@ func TestCharger_textes_d_origine(t *testing.T) {
 		cle  Cle
 		want string
 	}{
-		{name: "msg50", cle: Msg(42), want: "Salut, téméraire aventurier ...."},
+		{name: "msg43", cle: Msg(43), want: "Vous allez entrer dans le labyrinthe de la Moria."},
+		{name: "accueil_reecrit", cle: Msg(42), want: "Salut à toi, âme téméraire ...."},
 		{name: "msg30", cle: Msg(192), want: " -- encore --"},
 		{name: "msg72", cle: Msg(301), want: "Il n'y a pas d'objet de ce nom dans votre chargement."},
 		{name: "msg15", cle: Msg(418), want: "Version 4.1.1"},
@@ -78,5 +82,37 @@ func TestAnglais_complet(t *testing.T) {
 		if !en.Existe(k) {
 			t.Errorf("clé %q sans traduction anglaise", k)
 		}
+	}
+}
+
+func TestManuel_retouches(t *testing.T) {
+	brut, err := fichiers.ReadFile("manuel_fr.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	retouches, err := fichiers.ReadFile("manuel_fr_retouches.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lignes := strings.Split(strings.TrimRight(string(brut), "\n"), "\n")
+	if _, err := retoucher(lignes, retouches); err != nil {
+		t.Fatal(err) // le manuel d'origine a changé : la retouche ne s'applique plus
+	}
+	for _, code := range Langues {
+		texte := strings.Join(Manuel(code), "\n")
+		for _, mot := range []string{"nanas", "blonde", "parfait con", "ladies", "perfect idiot"} {
+			if strings.Contains(texte, mot) {
+				t.Errorf("manuel %s : « %s » est resté", code, mot)
+			}
+		}
+	}
+	if !strings.Contains(strings.Join(Manuel("fr"), "\n"), "Xena des cavernes") {
+		t.Error("retouche du manuel français absente")
+	}
+	if origine, _ := fichiers.ReadFile("fr_origine.txt"); !strings.Contains(string(origine), "Salut, téméraire aventurier") {
+		t.Error("le texte d'origine doit rester intact dans fr_origine.txt")
+	}
+	if _, err := retoucher([]string{"a"}, []byte("<<<\nb\n===\nc\n>>>\n")); err == nil {
+		t.Error("une retouche introuvable doit être signalée")
 	}
 }

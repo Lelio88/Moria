@@ -38,15 +38,24 @@ var (
 
 // teintes du panneau : la palette VGA, plus trois gris sombres pour les fonds.
 var teintes = [...]color.RGBA{
-	teinteBlanc:  blanc,
-	teinteGris:   {0xAA, 0xAA, 0xAA, 0xFF},
-	teinteJaune:  {0xFF, 0xFF, 0x55, 0xFF},
-	teinteRouge:  {0xAA, 0x00, 0x00, 0xFF},
-	teinteVert:   vert,
-	teinteBleu:   {0x55, 0x55, 0xFF, 0xFF},
-	teinteFond:   {0x14, 0x14, 0x1C, 0xF0},
-	teinteCadre:  {0x55, 0x55, 0x55, 0xFF},
-	teinteSurvol: {0x28, 0x28, 0x38, 0x40}, // voile clair posé sur le texte (alpha prémultiplié)
+	teinteBlanc:    blanc,
+	teinteGris:     {0xAA, 0xAA, 0xAA, 0xFF},
+	teinteJaune:    {0xFF, 0xFF, 0x55, 0xFF},
+	teinteRouge:    {0xAA, 0x00, 0x00, 0xFF},
+	teinteVert:     vert,
+	teinteBleu:     {0x55, 0x55, 0xFF, 0xFF},
+	teinteFond:     {0x14, 0x14, 0x1C, 0xF0},
+	teinteCadre:    {0x55, 0x55, 0x55, 0xFF},
+	teinteSurvol:   {0x28, 0x28, 0x38, 0x40}, // voile clair posé sur le texte (alpha prémultiplié)
+	teinteRougeVif: {0xFF, 0x55, 0x55, 0xFF},
+	teinteNoir:     {0x00, 0x00, 0x00, 0xFF},
+}
+
+// voilee : la teinte t rendue transparente de v (alpha prémultiplié).
+func voilee(t teinte, v float32) color.RGBA {
+	c := teintes[t]
+	f := 1 - min(max(v, 0), 1)
+	return color.RGBA{uint8(float32(c.R) * f), uint8(float32(c.G) * f), uint8(float32(c.B) * f), uint8(float32(c.A) * f)}
 }
 
 // teinte d'une tuile de carte révélée mais jamais vue (le vert clair de l'original).
@@ -99,11 +108,11 @@ func (r *ressources) dessiner(dst *ebiten.Image, ordres []ordre) {
 		case ordreCurseur:
 			vector.FillRect(dst, float32(o.x), float32(o.y), float32(o.l), float32(o.h), blanc, false)
 		case ordreRect:
-			vector.FillRect(dst, float32(o.x), float32(o.y), float32(o.l), float32(o.h), teintes[o.teinte], false)
+			vector.FillRect(dst, float32(o.x), float32(o.y), float32(o.l), float32(o.h), voilee(o.teinte, o.voile), false)
 		case ordreTexte:
 			op := &text.DrawOptions{}
 			op.GeoM.Translate(float64(o.x), float64(o.y))
-			op.ColorScale.ScaleWithColor(teintes[o.teinte])
+			op.ColorScale.ScaleWithColor(voilee(o.teinte, o.voile))
 			text.Draw(dst, o.texte, r.police, op)
 		}
 	}
@@ -120,6 +129,9 @@ func (r *ressources) tuile(dst *ebiten.Image, o ordre) {
 	op.GeoM.Translate(float64(o.x), float64(o.y))
 	if o.revele {
 		op.ColorScale.Scale(teinteRevele, teinteAutre, teinteRevele, teinteAutre)
+	}
+	if o.voile > 0 {
+		op.ColorScale.ScaleAlpha(1 - min(o.voile, 1))
 	}
 	dst.DrawImage(img, op)
 }

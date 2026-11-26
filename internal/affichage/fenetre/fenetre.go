@@ -15,6 +15,11 @@
 //     fenêtre sans la déformer ; elle n'est recalculée que quand l'écran change (ou le
 //     défilement du journal, ou la place du menu). La bulle de survol et la zone survolée
 //     se dessinent par-dessus, à chaque image.
+//   - Par image, dans l'ordre : le canevas de l'écran, les glissés des animations, la
+//     lumière (lumiere.go), les éclats et chiffres, le panneau (calque à part : le menu
+//     d'actions ne passe jamais dans l'ombre), le curseur et la bulle ; puis, si le réglage
+//     le demande, le filtre cathodique (cathodique.go) sur le tout. Les animations
+//     (animation.go) ne retiennent jamais le clavier : un nouveau lot coupe le précédent.
 //   - La souris ne joue jamais elle-même : un clic devient une touche (ClicObjet, ClicMenu,
 //     Échap pour fermer le menu) que les écrans traduisent comme le clavier. La molette fait
 //     défiler le journal, sans rien dire aux écrans.
@@ -86,6 +91,10 @@ func Lancer(titre string, executer func(ecrans.Console) error) error {
 	if err != nil {
 		return err
 	}
+	crt, err := compilerCathodique()
+	if err != nil {
+		return err
+	}
 	f := &Fenetre{
 		touches: make(chan ecrans.Touche, capaciteTouches),
 		fermee:  make(chan struct{}),
@@ -99,7 +108,8 @@ func Lancer(titre string, executer func(ecrans.Console) error) error {
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowSize(tailleInitiale())
-	errJeu := ebiten.RunGame(&jeuEbiten{f: f, r: r})
+	errJeu := ebiten.RunGame(&jeuEbiten{f: f, r: r, crt: crt, lumiere: nouveauxCalquesLumiere(),
+		rougeur: imageRougeur()})
 	f.fermerFenetre()
 	<-f.finie // les écrans finissent toujours : Touche rend Fermeture désormais
 	if errJeu != nil && !errors.Is(errJeu, ebiten.Termination) {
@@ -138,6 +148,15 @@ type jeuEbiten struct {
 	ihmDessin ihm
 	zones     []zone
 	vue       instantane
+	// Animations, lumière et filtre : la scène du dernier lot, le calque du panneau (dessiné
+	// après la lumière), les calques de lumière, l'image des bords rouges, l'image de
+	// travail du filtre et son shader.
+	scene   scene
+	couche  *ebiten.Image
+	lumiere calquesLumiere
+	rougeur *ebiten.Image
+	tampon  *ebiten.Image
+	crt     *ebiten.Shader
 }
 
 // Update lit le clavier et transmet les touches ; il arrête la boucle quand les écrans ont
@@ -199,30 +218,95 @@ func (j *jeuEbiten) Draw(ecranEbiten *ebiten.Image) {
 	j.f.mu.Unlock()
 	if j.canevas == nil {
 		j.canevas = ebiten.NewImage(largeurCanevas, hauteurCanevas)
+		j.couche = ebiten.NewImage(largeurCanevas, hauteurCanevas)
+		j.tampon = ebiten.NewImage(largeurCanevas, hauteurCanevas)
 	}
 	if version != j.dessine {
 		j.vue = vue
+		j.nouvelEcran()
 	}
 	if version != j.dessine || j.ihm != j.ihmDessin {
 		j.redessiner()
 		j.dessine, j.ihmDessin = version, j.ihm
 	}
-	ecranEbiten.DrawImage(j.canevas, nil)
-	if j.dessine != 0 && j.image/periodeCurseur%2 == 0 {
-		j.r.dessiner(ecranEbiten, []ordre{j.curseur})
+	if !j.vue.rendu.Cathodique {
+		j.composer(ecranEbiten)
+		return
 	}
-	j.survol(ecranEbiten)
+	j.tampon.Clear()
+	j.composer(j.tampon)
+	filtrer(ecranEbiten, j.tampon, j.crt)
+}
+
+// nouvelEcran : un nouveau lot d'animations commence, et la lumière suit l'écran.
+func (j *jeuEbiten) nouvelEcran() {
+	pn := j.vue.panneau
+	if pn == nil {
+		return
+	}
+	j.lumiere.remplir(eclairer(pn))
+	if pn.Lot != j.scene.lot {
+		j.scene = scene{lot: pn.Lot, debut: j.image, anims: pn.Animations, niveau: j.vue.rendu.Animations}
+	}
+}
+
+// composer dessine une image complète sur dst.
+func (j *jeuEbiten) composer(dst *ebiten.Image) {
+	var c calques
+	if j.vue.panneau != nil && !j.scene.finie(j.image) {
+		c = j.scene.calques(j.image)
+	}
+	op := &ebiten.DrawImageOptions{}
+	op.GeoM.Translate(float64(c.decalage.x), float64(c.decalage.y))
+	dst.DrawImage(j.canevas, op)
+	if j.vue.panneau != nil {
+		j.r.dessiner(dst, decaler(c.masques, c.decalage))
+		j.r.dessiner(dst, decaler(c.sprites, c.decalage))
+		j.lumiere.dessiner(dst, c.decalage, flamme(j.image, j.vue.rendu.Animations == ecrans.AnimationsCompletes))
+		j.r.dessiner(dst, decaler(c.effets, c.decalage))
+		if c.noir > 0 {
+			j.r.dessiner(dst, []ordre{{genre: ordreRect, x: 0, y: (premiereLigneCarte - 1) * cote,
+				l: largeurCanevas, h: lignesCarte * cote, teinte: teinteNoir, voile: float32(1 - c.noir)}})
+		}
+		if c.rougeur > 0 {
+			o := &ebiten.DrawImageOptions{}
+			b := j.rougeur.Bounds()
+			o.GeoM.Scale(float64(largeurCanevas)/float64(b.Dx()), float64(hautPanneau)/float64(b.Dy()))
+			o.ColorScale.ScaleAlpha(float32(c.rougeur))
+			o.Filter = ebiten.FilterLinear
+			dst.DrawImage(j.rougeur, o)
+		}
+	}
+	dst.DrawImage(j.couche, nil)
+	if j.dessine != 0 && j.image/periodeCurseur%2 == 0 {
+		j.r.dessiner(dst, []ordre{j.curseur})
+	}
+	j.survol(dst)
+}
+
+// decaler : les ordres déplacés du tremblement de l'écran.
+func decaler(ordres []ordre, d point) []ordre {
+	if d == (point{}) {
+		return ordres
+	}
+	out := make([]ordre, len(ordres))
+	for i, o := range ordres {
+		o.x, o.y = o.x+d.x, o.y+d.y
+		out[i] = o
+	}
+	return out
 }
 
 // redessiner recalcule le canevas : l'écran 80 × 25, puis le panneau s'il y en a un.
 func (j *jeuEbiten) redessiner() {
 	p := planifier(&j.vue)
 	j.canevas.Clear()
+	j.couche.Clear()
 	j.r.dessiner(j.canevas, p.ordres)
 	j.curseur, j.zones = p.curseur, nil
 	if j.vue.panneau != nil {
 		pp := planifierPanneau(j.vue.panneau, j.ihm)
-		j.r.dessiner(j.canevas, pp.ordres)
+		j.r.dessiner(j.couche, pp.ordres)
 		j.zones = pp.zones
 	}
 }

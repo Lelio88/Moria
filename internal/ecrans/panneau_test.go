@@ -257,6 +257,21 @@ func TestClic_ignore_hors_partie_et_en_saisie(t *testing.T) {
 	}
 }
 
+func TestReglages_animations_et_cathodique(t *testing.T) {
+	dir := t.TempDir()
+	c := lancerAvecReglages(t, dir, "fr", touches("R6667xF"))
+	for _, l := range []string{"6   Animations    : complètes", "6   Animations    : réduites",
+		"6   Animations    : aucune", "7   Cathodique    : oui"} {
+		if !c.vu(l) {
+			t.Errorf("ligne absente : %q", l)
+		}
+	}
+	r := reglages.Charger(filepath.Join(dir, "r.json"))
+	if r.Animations != reglages.AnimationsCompletes || !r.Cathodique {
+		t.Fatalf("réglages enregistrés : %+v", r)
+	}
+}
+
 func TestReglages_infos_detaillees(t *testing.T) {
 	dir := t.TempDir()
 	c := lancerAvecReglages(t, dir, "fr", touches("R5xF"))

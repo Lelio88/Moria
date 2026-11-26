@@ -22,6 +22,7 @@ type instantane struct {
 	cases   [ecrans.Lignes][ecrans.Colonnes]ecrans.Cellule
 	cx, cy  int             // curseur 1-based
 	panneau *ecrans.Panneau // jamais modifié une fois joint à l'écran : partagé sans copie
+	rendu   ecrans.Rendu
 }
 
 func copier(e *ecrans.Ecran) instantane {
@@ -33,6 +34,7 @@ func copier(e *ecrans.Ecran) instantane {
 	}
 	v.cx, v.cy = e.Curseur()
 	v.panneau = e.Panneau()
+	v.rendu = e.Rendu()
 	return v
 }
 
@@ -60,6 +62,7 @@ type ordre struct {
 	revele  bool // tuile d'une carte révélée par parchemin, jamais vue : teintée de vert
 	texte   string
 	teinte  teinte
+	voile   float32 // transparence de 0 (opaque) à 1 (invisible) : fondus des animations
 }
 
 // plan : les ordres de dessin d'un écran, et son curseur à part (il clignote).
@@ -133,6 +136,12 @@ func ligneDeTuiles(out []ordre, v *instantane, y int) []ordre {
 		px, py := x*cote, (y-1)*cote
 		if px >= largeurCanevas {
 			break // 80e colonne : hors de la carte, toujours vide
+		}
+		if v.panneau != nil {
+			if fond, ok := nomImage(v.panneau.Fonds[y-1][x]); ok {
+				out = append(out, ordre{genre: ordreTuile, x: px, y: py, l: cote, h: cote, image: fond,
+					revele: k.Couleur == ecrans.VertClair})
+			}
 		}
 		if nom, ok := nomImage(k.Tuile); ok {
 			out = append(out, ordre{genre: ordreTuile, x: px, y: py, l: cote, h: cote,

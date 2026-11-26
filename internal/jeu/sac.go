@@ -78,6 +78,7 @@ func (p *Partie) ramasser() {
 	p.msg(msgTrouve)
 	p.designer(o)
 	if o.Categorie == CatOr {
+		p.evenement(Evenement{Type: EvOr, Vers: o.Position, Valeur: o.Valeur})
 		p.Joueur.Or += o.Valeur
 		e.retirer(o)
 		return
@@ -129,11 +130,12 @@ func (p *Partie) ranger(o *Objet) int {
 	return i + 1
 }
 
-// lettre écrit « (c/) » après la désignation de l'objet rangé.
+// lettre écrit la lettre du sac après la désignation de l'objet rangé : « (c/) » dans
+// l'original, « (sac : c) » dans le remaster (textes objet.lettre).
 func (p *Partie) lettre(k int) {
-	p.texte("objet.parenthese")
+	p.texte("objet.lettre")
 	p.ecritures = append(p.ecritures, Ecriture{Type: EcrLettre, Nombre: k})
-	p.texte("objet.parenthese_fin")
+	p.texte("objet.lettre_fin")
 }
 
 // enfilerSeul reproduit 0x8F6E : l'anneau devient maudit et prend le premier doigt libre,

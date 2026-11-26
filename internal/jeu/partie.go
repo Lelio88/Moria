@@ -30,7 +30,9 @@ type Partie struct {
 	etages    [NiveauMax + 1]*Etage
 	Courant   int
 	ecritures []Ecriture
-	fin       *Fin
+	// evenements : ce qui s'est passé depuis le dernier relevé (evenements.go).
+	evenements []Evenement
+	fin        *Fin
 	// visibles marque les cases éclairées à la dernière découverte (monstres affichés).
 	visibles [Hauteur + 1][Largeur + 1]bool
 	// bonusEnAttente : le joueur accéléré a une seconde commande dans ce tour.

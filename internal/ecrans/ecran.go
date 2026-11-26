@@ -50,6 +50,7 @@ type Ecran struct {
 	x, y    int // curseur 1-based
 	couleur Couleur
 	panneau *Panneau // panneau de la partie (panneau.go), effacé par ClrScr
+	rendu   Rendu    // réglages d'affichage (animations.go), joints à chaque écran montré
 }
 
 // NouvelEcran renvoie un écran effacé, curseur en (1, 1).
@@ -76,6 +77,9 @@ func (e *Ecran) AvecPanneau(p *Panneau) { e.panneau = p }
 
 // Panneau renvoie le panneau joint à l'écran, ou nil (hors partie, écran effacé).
 func (e *Ecran) Panneau() *Panneau { return e.panneau }
+
+// Rendu renvoie les réglages d'affichage en cours (animations, filtre cathodique).
+func (e *Ecran) Rendu() Rendu { return e.rendu }
 
 // GotoXY place le curseur (colonne x, ligne y, 1-based).
 func (e *Ecran) GotoXY(x, y int) {

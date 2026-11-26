@@ -178,3 +178,22 @@ func TestEnvelopper_et_tronquer(t *testing.T) {
 		t.Errorf("tronquer = %q", got)
 	}
 }
+
+func TestPlanifier_terrain_sous_le_joueur(t *testing.T) {
+	pn := panneauDeTest()
+	pn.Fonds[4][2] = ecrans.Tuile{Genre: ecrans.TuileTerrain, Code: ecrans.TerrainEscalier}
+	v := ecranDe(func(e *ecrans.Ecran) {
+		e.GotoXY(3, 5)
+		e.EcrireTuile('☻', ecrans.Tuile{Genre: ecrans.TuileJoueur})
+		e.AvecPanneau(pn)
+	})
+	var images []string
+	for _, o := range planifier(v).ordres {
+		if o.genre == ordreTuile && o.x == 2*cote && o.y == 4*cote {
+			images = append(images, o.image)
+		}
+	}
+	if want := []string{"terrain-escalier.png", "joueur.png"}; !slices.Equal(images, want) {
+		t.Errorf("case du joueur : %q, attendu %q", images, want)
+	}
+}

@@ -11,7 +11,10 @@
 //   - Affichage : fenêtre (par défaut) ou terminal, lu au lancement par cmd/moria ;
 //   - Details : infos détaillées du panneau de la fenêtre (jauges de nourriture et d'eau,
 //     effets actifs, noms des monstres en vue). Désactivé par défaut : l'original ne
-//     donne pas ces informations ; le terminal l'ignore.
+//     donne pas ces informations ; le terminal l'ignore ;
+//   - Animations : complètes (par défaut), réduites (ni tremblement, ni éclat, ni
+//     vacillement de la torche) ou aucune ; fenêtre seulement ;
+//   - Cathodique : filtre « écran cathodique » de la fenêtre, désactivé par défaut.
 //
 // Un fichier absent, illisible ou incohérent donne les réglages par défaut pour ce qu'il
 // a de faux, qui reproduisent le jeu d'origine (préréglage Origine, touches d'origine).
@@ -43,6 +46,16 @@ const (
 // Difficultes : codes des difficultés, dans l'ordre du menu.
 var Difficultes = []string{DifficulteOrigine, DifficulteFacile, DifficulteDifficile, DifficultePerso}
 
+// Codes des niveaux d'animation, dans l'ordre du menu.
+const (
+	AnimationsCompletes = "completes"
+	AnimationsReduites  = "reduites"
+	AnimationsAucune    = "aucune"
+)
+
+// NiveauxAnimations : codes des niveaux d'animation, dans l'ordre du menu.
+var NiveauxAnimations = []string{AnimationsCompletes, AnimationsReduites, AnimationsAucune}
+
 // Codes des affichages, dans l'ordre du menu.
 const (
 	AffichageFenetre  = "fenetre"
@@ -60,12 +73,14 @@ type Reglages struct {
 	Touches    map[string]string `json:"touches,omitempty"` // action → touche, si changée
 	Affichage  string            `json:"affichage,omitempty"`
 	Details    bool              `json:"details,omitempty"`
+	Animations string            `json:"animations,omitempty"`
+	Cathodique bool              `json:"cathodique,omitempty"`
 }
 
 // ParDefaut renvoie les réglages du jeu d'origine.
 func ParDefaut() Reglages {
 	return Reglages{Langue: "fr", Difficulte: DifficulteOrigine, Perso: jeu.PreReglageOrigine,
-		Affichage: AffichageFenetre}
+		Affichage: AffichageFenetre, Animations: AnimationsCompletes}
 }
 
 // Charger lit les réglages ; à défaut de fichier lisible, les réglages par défaut.
@@ -88,6 +103,9 @@ func (r Reglages) normalises() Reglages {
 	}
 	if !connue(r.Affichage, Affichages) {
 		r.Affichage = AffichageFenetre
+	}
+	if !connue(r.Animations, NiveauxAnimations) {
+		r.Animations = AnimationsCompletes
 	}
 	r.Perso = r.Perso.Bornee()
 	r.Touches = r.touchesValides()

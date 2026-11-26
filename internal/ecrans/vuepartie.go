@@ -46,11 +46,21 @@ type vuePartie struct {
 	debutMessage int
 	menu         *Menu
 	enVue        []int
+	// Animations (animations.go) : événements pas encore dessinés, état du dessin
+	// précédent, lot en cours, tuiles du dessin précédent, décalage de la désorientation.
+	evenements  []jeu.Evenement
+	avant       etatAnime
+	lot         int
+	animations  []Animation
+	tuilesAvant [Lignes][Colonnes]Tuile
+	decalage    Point
+	fonds       [Lignes][Colonnes]Tuile // terrain sous ce qui se tient sur une case (Panneau.Fonds)
 }
 
 // boucle lit les touches jusqu'à la fin de la partie (0xF5F2 côté affichage).
 func (v *vuePartie) boucle() {
 	v.son = true
+	v.p.Evenements() // ce qui a précédé la première commande ne s'anime pas
 	v.rejouer(v.p.Ecritures())
 	for !v.a.quitter {
 		if _, fini := v.p.Terminee(); fini {
@@ -168,6 +178,7 @@ func (v *vuePartie) direction(k Touche) (jeu.Direction, bool) {
 
 func (v *vuePartie) jouer(c jeu.Commande) {
 	v.p.Appliquer(c)
+	v.evenements = append(v.evenements, v.p.Evenements()...)
 	v.rejouer(v.p.Ecritures())
 }
 
@@ -232,6 +243,7 @@ func (v *vuePartie) effacerMessage() {
 func (v *vuePartie) redessiner() {
 	e := v.a.e
 	v.dessinerCarte()
+	v.animer()
 	e.GotoXY(1, 1)
 	e.ClrEol()
 	if len(v.message) > Colonnes {
@@ -242,6 +254,7 @@ func (v *vuePartie) redessiner() {
 	e.Ecrire(string(v.message))
 	v.barreEtat()
 	e.AvecPanneau(v.panneau())
+	v.retenirTuiles()
 	x, y := e.Curseur()
 	e.GotoXY(x, y)
 }
@@ -251,9 +264,12 @@ func (v *vuePartie) redessiner() {
 func (v *vuePartie) dessinerCarte() {
 	e := v.a.e
 	v.enVue = v.enVue[:0]
+	v.fonds = [Lignes][Colonnes]Tuile{}
+	v.decalage = Point{}
 	dy, dx := 0, 0
 	if j := v.p.Joueur; j.A(jeu.EffetDesoriente) {
 		dy, dx = 12-j.Position.Y, 39-j.Position.X
+		v.decalage = Point{X: dx, Y: dy}
 		for y := 2; y <= jeu.Hauteur+1; y++ {
 			e.GotoXY(1, y)
 			e.ClrEol()
@@ -265,9 +281,13 @@ func (v *vuePartie) dessinerCarte() {
 			if sy < 1 || sy > jeu.Hauteur || sx < 1 || sx > jeu.Largeur {
 				continue
 			}
-			r, c, t := v.cellule(jeu.Position{Y: y, X: x})
+			q := jeu.Position{Y: y, X: x}
+			r, c, t := v.cellule(q)
 			if t.Genre == TuileMonstre {
 				v.enVue = append(v.enVue, t.Code)
+			}
+			if t.Genre == TuileMonstre || t.Genre == TuileObjet || t.Genre == TuileJoueur {
+				v.fonds[sy][sx-1] = v.fondEn(q)
 			}
 			e.GotoXY(sx, sy+1)
 			e.Couleur(c)
@@ -275,6 +295,18 @@ func (v *vuePartie) dessinerCarte() {
 		}
 	}
 	e.Couleur(Blanc)
+}
+
+// terrainMontre : le terrain que l'écran peut montrer en q, et si la case est vue. La sortie
+// du niveau 1 reste du sol sans le Silmaril ; amnésique, seule la vue du moment compte.
+func (v *vuePartie) terrainMontre(q jeu.Position) (jeu.Case, bool) {
+	p := v.p
+	et := p.Etage()
+	terrain := et.Carte.A(q)
+	if p.Courant == 1 && q == et.Montee && !p.SortieVisible() {
+		terrain = jeu.Sol
+	}
+	return terrain, et.Vu(q) && (!p.Joueur.A(jeu.EffetAmnesique) || p.Visible(q))
 }
 
 // halluciner : sous hallucination, monstres et objets changent d'aspect à chaque dessin
@@ -311,11 +343,7 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur, Tuile) {
 		return r, Blanc, t
 	}
 	et := p.Etage()
-	terrain := et.Carte.A(q)
-	if p.Courant == 1 && q == et.Montee && !p.SortieVisible() {
-		terrain = jeu.Sol
-	}
-	vu := et.Vu(q) && (!j.A(jeu.EffetAmnesique) || p.Visible(q))
+	terrain, vu := v.terrainMontre(q)
 	if o := p.ObjetEn(q); o != nil && o.Detecte && !vu {
 		return o.Glyphe(), Blanc, Tuile{Genre: TuileObjet, Code: int(o.Categorie)}
 	}

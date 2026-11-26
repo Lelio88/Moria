@@ -6,7 +6,13 @@
 //
 //   - fr_origine.txt : textes de MORIA4.DON, générés par cmd/extraire, jamais retouchés ;
 //   - fr.txt : textes écrits en dur dans MORIA4.COM et textes propres au remaster ;
-//   - en.txt : traduction anglaise (les clés absentes retombent sur le français).
+//   - en.txt : traduction anglaise (les clés absentes retombent sur le français) ;
+//   - manuel_fr.txt (MORIA.TXT extrait tel quel) et manuel_fr_retouches.txt (lignes datées
+//     que le remaster réécrit) ; manuel_en.txt (traduction, déjà retouchée).
+//
+// Le remaster réécrit quelques textes de 1986 (sexisme, accueil au seul masculin) : dans
+// fr.txt, qui l'emporte sur fr_origine.txt, et dans les retouches du manuel. Les textes
+// d'origine restent intacts dans legacy/ et dans les fichiers extraits.
 //
 // Format d'une ligne : `clé "valeur"`, la valeur entre guillemets Go (les espaces de tête
 // et de fin comptent : l'original concatène ses messages). Les lignes vides et celles qui
@@ -15,7 +21,7 @@
 // Exemple :
 //
 //	cat, _ := langue.Charger("fr")
-//	cat.Texte(langue.Msg(42)) // « Salut, téméraire aventurier .... »
+//	cat.Texte(langue.Msg(43)) // « Vous allez entrer dans le labyrinthe de la Moria. »
 package langue
 
 import (
@@ -23,6 +29,7 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -100,14 +107,72 @@ func (c *Catalogue) Texte(k Cle) string {
 	return "[" + string(k) + "]"
 }
 
-// Manuel renvoie les lignes du manuel de la langue (MORIA.TXT pour le français), ou du
-// manuel français s'il n'est pas traduit.
+// Manuel renvoie les lignes du manuel de la langue (MORIA.TXT pour le français, avec les
+// retouches du remaster), ou du manuel français s'il n'est pas traduit.
 func Manuel(code string) []string {
 	brut, err := fichiers.ReadFile("manuel_" + code + ".txt")
 	if err != nil {
+		code = "fr"
 		brut, _ = fichiers.ReadFile("manuel_fr.txt")
 	}
-	return strings.Split(strings.TrimRight(string(brut), "\n"), "\n")
+	lignes := strings.Split(strings.TrimRight(string(brut), "\n"), "\n")
+	if retouches, err := fichiers.ReadFile("manuel_" + code + "_retouches.txt"); err == nil {
+		// Un bloc introuvable laisse le manuel tel quel ; TestManuel_retouches l'interdit.
+		lignes, _ = retoucher(lignes, retouches)
+	}
+	return lignes
+}
+
+// retoucher remplace dans lignes chaque bloc « <<< anciennes === nouvelles >>> » ; il
+// signale le premier bloc dont les lignes d'origine sont introuvables.
+func retoucher(lignes []string, brut []byte) ([]string, error) {
+	for _, b := range blocsRetouches(string(brut)) {
+		i := indexBloc(lignes, b.avant)
+		if i < 0 {
+			return lignes, fmt.Errorf("retouche du manuel introuvable : %q", b.avant)
+		}
+		nouvelles := append([]string{}, lignes[:i]...)
+		nouvelles = append(nouvelles, b.apres...)
+		lignes = append(nouvelles, lignes[i+len(b.avant):]...)
+	}
+	return lignes, nil
+}
+
+// blocRetouche : des lignes du manuel d'origine et leur remplacement.
+type blocRetouche struct{ avant, apres []string }
+
+func blocsRetouches(s string) []blocRetouche {
+	var out []blocRetouche
+	cur, dansAvant := -1, false
+	for _, l := range strings.Split(strings.ReplaceAll(s, "\r", ""), "\n") {
+		switch {
+		case l == "<<<":
+			out = append(out, blocRetouche{})
+			cur, dansAvant = len(out)-1, true
+		case l == "===" && cur >= 0:
+			dansAvant = false
+		case l == ">>>":
+			cur = -1
+		case cur >= 0 && dansAvant:
+			out[cur].avant = append(out[cur].avant, l)
+		case cur >= 0:
+			out[cur].apres = append(out[cur].apres, l)
+		}
+	}
+	return out
+}
+
+// indexBloc : la première ligne où bloc apparaît en entier dans lignes, ou -1.
+func indexBloc(lignes, bloc []string) int {
+	if len(bloc) == 0 {
+		return -1
+	}
+	for i := 0; i+len(bloc) <= len(lignes); i++ {
+		if slices.Equal(lignes[i:i+len(bloc)], bloc) {
+			return i
+		}
+	}
+	return -1
 }
 
 // Existe dit si la clé a un texte.

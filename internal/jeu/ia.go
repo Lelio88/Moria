@@ -189,6 +189,7 @@ func (p *Partie) pasDuMonstre(m *Monstre) bool {
 		p.attaqueDuMonstre(m)
 		return p.vivant(m)
 	}
+	p.evenement(Evenement{Type: EvPas, De: m.Position, Vers: q, Monstre: true, Apparence: m.Apparence})
 	m.Position = q
 	p.ramasserParMonstre(m)
 	return true

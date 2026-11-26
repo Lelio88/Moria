@@ -75,6 +75,8 @@ const (
 	teinteFond   // fond du panneau, du menu et de la bulle
 	teinteCadre  // traits de séparation et bord du menu
 	teinteSurvol // voile posé sur une zone survolée
+	teinteRougeVif
+	teinteNoir
 )
 
 // planPanneau : ordres de dessin et zones du panneau.

@@ -94,7 +94,11 @@ func (p *Partie) utiliserBaguette(o *Objet, d Direction) {
 	pos := p.Joueur.Position
 	voisin := Position{Y: pos.Y + vecteurs[d].Y, X: pos.X + vecteurs[d].X}
 	if !p.effetSurCase(o.Type, voisin) {
-		if _, m := p.rayon(d, porteeBaguette[o.Type]); m != nil {
+		fin, m := p.rayon(d, porteeBaguette[o.Type])
+		if fin != pos {
+			p.evenement(Evenement{Type: EvProjectile, De: pos, Vers: fin, Valeur: ProjectileSort})
+		}
+		if m != nil {
 			m.DiviseurXP++
 			p.effetSurMonstre(o, m)
 		}
@@ -309,6 +313,7 @@ func (p *Partie) lancer(o *Objet, d Direction) {
 		if !p.oter(o) {
 			return
 		}
+		p.evenement(Evenement{Type: EvProjectile, De: j.Position, Vers: fin, Valeur: int(o.Categorie)})
 		p.lacherUne(o, fin)
 		return
 	}
@@ -320,7 +325,9 @@ func (p *Partie) lancer(o *Objet, d Direction) {
 	if !p.oter(o) {
 		return
 	}
+	p.evenement(Evenement{Type: EvProjectile, De: j.Position, Vers: m.Position, Valeur: int(o.Categorie)})
 	if p.g.Reel() >= float64(j.NiveauXP+j.Dex-m.Niveau-dist)/50+0.4 {
+		p.evenement(Evenement{Type: EvRate, Vers: m.Position, Monstre: true, Apparence: m.Apparence})
 		if j.A(EffetAveugle) {
 			p.msg(msgLoupezAveugle)
 		} else {
@@ -335,7 +342,9 @@ func (p *Partie) lancer(o *Objet, d Direction) {
 	} else {
 		p.messageMonstre(msgAtteint, m)
 	}
-	m.PV -= p.degatsLances(o)
+	blessure := p.degatsLances(o)
+	m.PV -= blessure
+	p.evenement(Evenement{Type: EvCoup, Vers: m.Position, Valeur: blessure, Monstre: true, Apparence: m.Apparence})
 	p.retirerUne(o)
 	if m.PV <= 0 {
 		p.tuer(m, true)

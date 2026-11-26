@@ -54,6 +54,7 @@ func (p *Partie) deplacer(d Direction) bool {
 		return false
 	}
 	if j.A(EffetGazeux) {
+		p.evenement(Evenement{Type: EvPas, De: j.Position, Vers: cible})
 		j.Position = cible
 		p.decouvrir()
 		return true
@@ -89,6 +90,7 @@ func (p *Partie) pas(cible Position) bool {
 	if p.tropCharge() {
 		return false
 	}
+	p.evenement(Evenement{Type: EvPas, De: j.Position, Vers: cible})
 	j.Position = cible
 	p.decouvrir()
 	return true

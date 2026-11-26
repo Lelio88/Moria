@@ -133,6 +133,7 @@ func (a *Application) menu() {
 
 // touche montre l'écran et attend une touche ; la fermeture du terminal arrête tout.
 func (a *Application) touche() Touche {
+	a.appliquerRendu()
 	a.console.Montrer(a.e)
 	k := a.console.Touche()
 	if k.Speciale == Fermeture {

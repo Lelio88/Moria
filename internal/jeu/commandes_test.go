@@ -201,3 +201,11 @@ func TestTrop_charge_refuse_le_pas(t *testing.T) {
 		t.Fatalf("abandon forcé : charge %d / %d", p.Charge(), p.Capacite())
 	}
 }
+
+func TestLettre_du_sac_dite_clairement(t *testing.T) {
+	p := nouvelle(t, 1)
+	p.lettre(2)
+	if got := rendre(t, p, p.Ecritures()); got != " (sac : b)" {
+		t.Errorf("lettre = %q", got)
+	}
+}

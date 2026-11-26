@@ -54,8 +54,8 @@ jeu d'origine.
 |---|---|
 | `internal/hasard` | Générateur de Turbo Pascal (graine × 134775813 + 1 ; `Random(n)` = mot haut mod n). Seule source d'aléa du cœur, pour la fidélité des distributions et la reproductibilité. |
 | `internal/origine` | Déchiffre et découpe `MORIA4.DON` (textes CP437, 35 monstres, objets, poids, paliers d'expérience). Sert à produire les données du projet ; le jeu n'en dépend pas à l'exécution. |
-| `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. |
-| `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (traduction complète, un test l'exige), `manuel_fr.txt`, `manuel_en.txt`. Les écarts de grammaire passent par des clés, jamais par du code propre à une langue : `objet.s_accord` (pluriel d'un adjectif, vide en anglais), `objet.apparence_ouvre`/`_ferme` (« une potion rouge » / « a potion (red) »), `article.elide_indefini` (« l' » / « an »), `article_indefini.N` (article imposé à une espèce : « an Orc »). |
+| `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. Relève aussi les faits de chaque commande (`Evenements` : pas, coups, morts, projectiles, or), sans hasard ni effet sur la partie, pour les animations et le son. |
+| `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (traduction complète, un test l'exige), `manuel_fr.txt` (MORIA.TXT extrait tel quel) et `manuel_fr_retouches.txt`, `manuel_en.txt`. Le remaster réécrit quelques textes datés (sexisme, accueil au seul masculin) dans `fr.txt`, qui l'emporte sur `fr_origine.txt`, et dans les retouches du manuel ; les originaux restent intacts. Les écarts de grammaire passent par des clés, jamais par du code propre à une langue : `objet.s_accord` (pluriel d'un adjectif, vide en anglais), `objet.apparence_ouvre`/`_ferme` (« une potion rouge » / « a potion (red) »), `article.elide_indefini` (« l' » / « an »), `article_indefini.N` (article imposé à une espèce : « an Orc »). |
 | `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), affichage (réglage, ou `--fenetre` / `--terminal`), chemin des scores, graine tirée de l'horloge (seul usage du temps). Sous Windows, rouvre une console en mode terminal : Ebitengine libère celle d'un double-clic. |
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches, affichage. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
@@ -89,6 +89,10 @@ jeu d'origine.
   commande puis fait avancer la partie seule (paralysie, repos après un escalier) jusqu'à la
   suivante. La ligne de messages est une suite d'`Ecriture` (effacer, texte, nombre,
   « -- encore -- ») que l'affichage rejoue dans l'ordre.
+- **Événements** (`evenements.go`) : relevés là où le cœur décide (un pas, un coup, une mort),
+  avec leur niveau ; ils disent tout, même l'invisible, et c'est aux écrans de ne montrer que
+  ce qui se voit (`ecrans/animations.go`). Les lire ou non ne change pas la partie
+  (`TestEvenements_sans_effet_sur_la_partie`).
 - **Fidélité tracée** : une fonction qui reproduit une règle d'origine cite sa fiche et
   l'adresse du code machine en commentaire (ex. « regles/02, 0x8573 »).
 - **Bug corrigé = écart documenté** : la correction cite le numéro du bug de la fiche et a
@@ -104,6 +108,8 @@ jeu d'origine.
 | Difficulté | menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
 | Affichage | menu `R` → 4 ; options `--fenetre`, `--terminal` | fenêtre Ebitengine (par défaut) ou terminal ; pris en compte au lancement suivant (les options priment sur le réglage). |
 | Détails | menu `R` → 5 | panneau de la fenêtre seulement : jauges de nourriture et d'eau, effets actifs, noms des monstres en vue (panneau et bulles). Désactivé par défaut : l'original ne donne pas ces informations. Le terminal l'ignore. |
+| Animations | menu `R` → 6 | fenêtre seulement : complètes (par défaut), réduites (ni tremblement, ni éclat, ni rougeur, ni étincelles, ni vacillement de la torche) ou aucune (seuls les chiffres de dégâts et d'or restent, immobiles). |
+| Cathodique | menu `R` → 7 | fenêtre seulement : filtre « écran cathodique » (shader Kage : courbure, lignes de balayage, lueur, coins sombres), désactivé par défaut. |
 | Touches | menu `R` → 3 | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
 
 **Leviers de difficulté** (`internal/jeu/difficulte.go`). À 100 %, chaque formule rend la valeur
@@ -135,6 +141,18 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
   le fait défiler), PV, faim, soif, équipement, et avec Détails jauges, effets et monstres en
   vue au centre ; sac à droite, en une à trois colonnes, objets portés en jaune. Texte
   tronqué : la bulle de survol le montre en entier ; sur la carte, la bulle nomme la case.
+- **Animations** (`animation.go`) : les écrans traduisent les événements d'une commande en un
+  lot numéroté (`ecrans.Animation`, en cases d'écran, déjà filtré : un monstre invisible ou
+  hors de vue n'est jamais animé, un mort s'efface sous l'apparence dessinée). La fenêtre
+  joue chaque lot une fois, par-dessus le canevas : glissés d'une case (100 ms), éclat et
+  chiffre de dégâts, coups dans le vide, tremblement et bords rouges quand le joueur est
+  touché, projectiles, or qui scintille, téléportation, fondu au noir d'un niveau à l'autre.
+  Rien ne retient le clavier : un nouveau lot coupe le précédent.
+- **Lumière** (`lumiere.go`) : ombre sur les cases connues mais hors de vue, pénombre croissante
+  avec la distance, lueur chaude qui vacille autour du joueur ; deux petites images (une case
+  = un pixel) agrandies avec un filtre linéaire. Le panneau est un calque à part, dessiné
+  après la lumière.
+- **Filtre cathodique** (`cathodique.go`) : appliqué à l'image finale quand le réglage le demande.
 - **Souris** : un clic sur un objet ouvre le menu de ses actions (ou répond à « Quel objet ? ») ;
   choisir une action (clic ou chiffre) revient à taper sa touche puis la lettre de l'objet.
   La fenêtre ne fait que traduire le clic en touche ; les écrans décident.
@@ -165,6 +183,8 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 - ❌ Un affichage qui déduit ce que montre une case de carte depuis l'état du cœur ou depuis son caractère : il lit la `Tuile` que les écrans y ont posée (« L » est le Loup comme Carcharoth).
 - ❌ Une action de souris qui appelle le cœur par un autre chemin que les touches : la partie
   jouée à la souris doit rester celle du clavier (`TestClic_menu_equivaut_aux_touches`).
+- ❌ Une animation qui montre ce que la carte cache (monstre invisible, case jamais vue) : les
+  écrans filtrent les événements avant de les confier à l'affichage.
 - ❌ Lire `Touche.Car` comme un caractère sans vérifier `Speciale == Aucune` : un clic porte
   la lettre de l'objet dans `Car`.
 - ❌ « Améliorer » une règle d'origine sans qu'elle soit un bug documenté ou une option de difficulté.

@@ -1,0 +1,18 @@
+# Retouches du remaster au manuel d'origine. manuel_fr.txt reste l'extraction exacte de
+# legacy/MORIA.TXT (cmd/extraire) ; ces blocs y remplacent des lignes datées de 1986.
+# Chaque bloc : les lignes d'origine entre « <<< » et « === », leur remplacement entre
+# « === » et « >>> ». Un bloc qui ne retrouve plus ses lignes fait échouer les tests.
+
+# Le portrait du joueur et de la joueuse : la parodie de héros reste, le sexisme part.
+<<<
+VOUS :   Beau, grand, fort, aspirant-Schwarzenegger, futur Rambo XII,
+■■■■■■   bref le parfait con ...
+         Pour les nanas, le tableau n'est pas plus joyeux ... Un peu
+         vagissante, belle blonde bien roulée s'envoyant des mecs pour
+         maintenir le physique, bref LIBEREE.
+===
+VOUS :   Grand ou petite, costaud ou fluette, aspirant au titre de
+■■■■■■   héros de légende, futur Rambo XII ou Xena des cavernes :
+         bref, une tête brûlée persuadée qu'une épée et un sac à dos
+         suffisent pour aller chercher noise à Morgoth en personne.
+>>>

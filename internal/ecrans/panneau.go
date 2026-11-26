@@ -36,6 +36,17 @@ type Panneau struct {
 	Noms       NomsCases
 	Detail     *Detail // nil sans le réglage Infos détaillées
 	Menu       *Menu   // menu d'actions ouvert par un clic sur un objet, ou nil
+	// Lot et Animations : les animations de la dernière commande (animations.go) ; un même
+	// lot ne se joue qu'une fois.
+	Lot        int
+	Animations []Animation
+	// Eclairees : les cases de l'écran que le joueur voit en ce moment (le reste de la carte
+	// connue n'est qu'un souvenir) ; Joueur : sa case, centre de la torche.
+	Eclairees [Lignes][Colonnes]bool
+	Joueur    Point
+	// Fonds : sous un monstre, un objet ou le joueur, le terrain vu de la case (zéro si elle
+	// n'est pas vue), pour que la fenêtre ne le dessine pas sur du noir.
+	Fonds [Lignes][Colonnes]Tuile
 }
 
 // LigneObjet est un objet du sac ou un emplacement d'équipement.
@@ -132,7 +143,10 @@ func (v *vuePartie) panneau() *Panneau {
 		Titres: v.titresPanneau(),
 		Noms:   v.nomsCases(),
 		Menu:   v.menu,
+		Lot:    v.lot, Animations: v.animations,
+		Fonds: v.fonds,
 	}
+	v.lumiere(pn)
 	debut := min(v.debutMessage, len(v.message))
 	if s := strings.TrimSpace(string(v.message[debut:])); s != "" {
 		pn.Journal = append(pn.Journal, s)

@@ -50,6 +50,7 @@ func (p *Partie) attaquer(m *Monstre) {
 		t += bonusElfique
 	}
 	if t <= 0 {
+		p.evenement(Evenement{Type: EvRate, Vers: m.Position, Monstre: true, Apparence: m.Apparence})
 		if j.A(EffetAveugle) {
 			p.msg(msgLoupezAveugle)
 		} else {
@@ -70,6 +71,7 @@ func (p *Partie) attaquer(m *Monstre) {
 		return
 	}
 	m.PV -= d
+	p.evenement(Evenement{Type: EvCoup, Vers: m.Position, Valeur: d, Monstre: true, Apparence: m.Apparence})
 	if typeArme == ArmeEpeeVampire && p.g.Intn(4) == 0 {
 		j.PV = min(j.PV+d/2, j.PVMax)
 	}
@@ -211,7 +213,9 @@ func (p *Partie) souffle(m *Monstre) {
 	if p.porteAnneau(anneauAntiFeu) {
 		d = d/3 + 1
 	}
-	j.PV -= p.diff.degats(d)
+	pertes := p.diff.degats(d)
+	j.PV -= pertes
+	p.evenement(Evenement{Type: EvTouche, De: m.Position, Valeur: pertes, Monstre: true, Apparence: m.Apparence})
 	if j.PV < 1 {
 		p.mourirSousLesCoups(m)
 		return
@@ -256,6 +260,7 @@ func (p *Partie) attaqueDuMonstre(m *Monstre) {
 	}
 	p.nomDuFrappeur(m)
 	if t <= 0 {
+		p.evenement(Evenement{Type: EvEsquive, De: m.Position, Monstre: true, Apparence: m.Apparence})
 		p.texte("combat.rate")
 		return
 	}
@@ -265,7 +270,9 @@ func (p *Partie) attaqueDuMonstre(m *Monstre) {
 	for k := 0; k < m.NbDes && m.Faces != 0; k++ {
 		d += 1 + p.g.Intn(m.Faces)
 	}
-	j.PV -= p.diff.degats(d)
+	pertes := p.diff.degats(d)
+	j.PV -= pertes
+	p.evenement(Evenement{Type: EvTouche, De: m.Position, Valeur: pertes, Monstre: true, Apparence: m.Apparence})
 	if j.PV < 1 {
 		p.mourirSousLesCoups(m)
 		return
@@ -441,6 +448,7 @@ func (p *Partie) tuer(m *Monstre, avecXP bool) {
 	if !avecXP {
 		return
 	}
+	p.evenement(Evenement{Type: EvMort, Vers: m.Position, Monstre: true, Apparence: m.Apparence})
 	p.msg(msgTue)
 	if p.Joueur.A(EffetAveugle) {
 		p.texte("combat.ca_point")

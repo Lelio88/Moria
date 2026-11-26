@@ -19,8 +19,8 @@ const (
 )
 
 // reglages affiche le menu des réglages du remaster : langue, difficulté, touches,
-// affichage, infos détaillées. Chaque choix est enregistré tout de suite ; il s'applique
-// aussitôt, sauf l'affichage, choisi au lancement du programme.
+// affichage, détails, animations, filtre cathodique. Chaque choix est enregistré tout de
+// suite ; il s'applique aussitôt, sauf l'affichage, choisi au lancement du programme.
 func (a *Application) reglages() error {
 	for !a.quitter {
 		e := a.e
@@ -36,6 +36,8 @@ func (a *Application) reglages() error {
 			{a.texte("reglages.touches"), touches},
 			{a.texte("reglages.affichage"), a.texte(langue.Cle("affichage." + a.r.Affichage))},
 			{a.texte("reglages.details"), a.texte(cleOuiNon(a.r.Details))},
+			{a.texte("reglages.animations"), a.texte(langue.Cle("animations." + a.r.Animations))},
+			{a.texte("reglages.cathodique"), a.texte(cleOuiNon(a.r.Cathodique))},
 		}
 		for i, l := range lignes {
 			e.GotoXY(colReglages, 8+2*i)
@@ -56,6 +58,14 @@ func (a *Application) reglages() error {
 			r := a.r
 			r.Details = !r.Details
 			err = a.enregistrer(r)
+		case '6': // les niveaux d'animation, l'un après l'autre
+			r := a.r
+			r.Animations = suivant(reglages.NiveauxAnimations, r.Animations)
+			err = a.enregistrer(r)
+		case '7':
+			r := a.r
+			r.Cathodique = !r.Cathodique
+			err = a.enregistrer(r)
 		default:
 			return nil
 		}
@@ -64,6 +74,16 @@ func (a *Application) reglages() error {
 		}
 	}
 	return nil
+}
+
+// suivant : le code qui suit c dans codes, en revenant au premier.
+func suivant(codes []string, c string) string {
+	for i, x := range codes {
+		if x == c {
+			return codes[(i+1)%len(codes)]
+		}
+	}
+	return codes[0]
 }
 
 func cleOuiNon(oui bool) langue.Cle {
