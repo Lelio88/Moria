@@ -77,7 +77,9 @@ func NouvelleApplication(c Console, cat *langue.Catalogue, cheminScores string, 
 		r: reglages.ParDefaut()}
 }
 
-// Lancer exécute le menu d'accueil (0xF841) jusqu'à F, ou la fermeture du terminal.
+// Lancer exécute le menu d'accueil (0xF841) jusqu'à F, ou la fermeture du terminal. Les
+// lettres du menu suivent la langue (touche.menu.* : E S J F R en français, E S P Q O en
+// anglais), comme les libellés qui les annoncent.
 func (a *Application) Lancer() error {
 	if err := a.chargerTable(); err != nil {
 		return err
@@ -87,20 +89,20 @@ func (a *Application) Lancer() error {
 		switch k := a.touche(); {
 		case k.Speciale == Fermeture:
 			return nil
-		case k.Car == 'e' || k.Car == 'E':
+		case a.estLettre(k, "touche.menu.explications"):
 			a.manuel()
-		case k.Car == 's' || k.Car == 'S':
+		case a.estLettre(k, "touche.menu.scores"):
 			a.e.ClrScr()
 			a.afficherScores(-1)
 			a.e.GotoXY(60, Lignes)
 			a.encore()
-		case k.Car == 'j' || k.Car == 'J':
+		case a.estLettre(k, "touche.menu.jouer"):
 			if err := a.jouer(); err != nil {
 				return err
 			}
-		case k.Car == 'f' || k.Car == 'F':
+		case a.estLettre(k, "touche.menu.finir"):
 			return nil
-		case (k.Car == 'r' || k.Car == 'R') && a.cheminReglages != "":
+		case a.estLettre(k, "touche.menu.reglages") && a.cheminReglages != "":
 			if err := a.reglages(); err != nil {
 				return err
 			}

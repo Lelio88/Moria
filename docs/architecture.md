@@ -93,7 +93,7 @@ jeu d'origine.
 
 | Réglage | Où | Effet |
 |---|---|---|
-| Langue | menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N suivent la langue (`touche.oui`, `touche.non` : Y/N en anglais). |
+| Langue | menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N (`touche.oui`, `touche.non` : Y/N en anglais), les lettres du menu d'accueil (`touche.menu.*` : E S J F R, en anglais E S P Q O) et le pluriel des nombres (`pluriel.zero` : « 0 pièce », « 0 gold pieces ») suivent la langue. |
 | Difficulté | menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
 | Touches | menu `R` → 3 | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
 

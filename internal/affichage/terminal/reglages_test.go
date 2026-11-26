@@ -92,7 +92,8 @@ func TestReglages_touches_changees_en_partie(t *testing.T) {
 	if !c.vu("3   Touches       : modifiées") {
 		t.Fatal("touches modifiées non signalées")
 	}
-	if !c.vu("Commandes (touches changées dans les réglages) :") || !c.vu("w    liste des commandes") {
+	if !c.vu("Commandes (touches changées dans les réglages) :") || !c.vu("w     liste des commandes") ||
+		!c.vu("i,*   faire l'inventaire") {
 		t.Fatal("l'aide doit montrer les touches actuelles, ouverte par la nouvelle touche")
 	}
 	if c.vu(" 4 ◄  mouvement vers la gauche") {
@@ -103,14 +104,18 @@ func TestReglages_touches_changees_en_partie(t *testing.T) {
 func TestReponses_oui_en_anglais(t *testing.T) {
 	dir := t.TempDir()
 	var k []Touche
-	k = append(k, touches("J")...)
+	k = append(k, touches("P")...)
 	k = append(k, touches("Sam", Entree)...)
 	k = append(k, touches("y")...)
-	k = append(k, Touche{Car: ctrlS}, Touche{Car: 'y'}, Touche{Car: ' '}, Touche{Car: 'F'})
-	lancerAvecReglages(t, dir, "en", k)
+	k = append(k, Touche{Car: ctrlS}, Touche{Car: 'y'}, Touche{Car: ' '})
+	k = append(k, touches("Q")...)
+	c := lancerAvecReglages(t, dir, "en", k)
 	tab, err := scores.Charger(filepath.Join(dir, "scores.json"))
 	if err != nil || len(tab) != 1 || tab[0].Cause != 's' {
-		t.Fatalf("« y » doit valider la création et le suicide : %+v, %v", tab, err)
+		t.Fatalf("« P » puis « y » doivent lancer la partie et valider le suicide : %+v, %v", tab, err)
+	}
+	if !c.vu("►Sam               died of weariness on level 1 with 0 gold pieces") {
+		t.Fatal("pluriel anglais : « 0 gold pieces » attendu")
 	}
 }
 
@@ -130,7 +135,7 @@ func TestReglages_table_illisible_ne_change_pas_la_difficulte(t *testing.T) {
 
 func TestAnglais_manuel_et_articles(t *testing.T) {
 	dir := t.TempDir()
-	c := lancerAvecReglages(t, dir, "en", touches("EfF"))
+	c := lancerAvecReglages(t, dir, "en", touches("EfQ"))
 	if !c.vu("THE PERFECT KNIGHT'S MANUAL") {
 		t.Fatal("manuel anglais absent")
 	}

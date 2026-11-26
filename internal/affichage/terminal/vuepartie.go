@@ -449,7 +449,11 @@ func (v *vuePartie) aideRemappee() {
 	e.WriteLn()
 	for i, a := range reglages.Actions {
 		e.GotoXY(2+(i%2)*40, 3+i/2)
-		e.Ecrire(fmt.Sprintf("%c    %s", v.a.r.Touche(a.Nom), v.a.texte(langue.Cle("action."+a.Nom))))
+		touche := string(v.a.r.Touche(a.Nom)) + "   "
+		if a.Nom == "inventaire" { // « * » fait aussi l'inventaire, quelle que soit sa touche
+			touche = string(v.a.r.Touche(a.Nom)) + ",* "
+		}
+		e.Ecrire(fmt.Sprintf("%s  %s", touche, v.a.texte(langue.Cle("action."+a.Nom))))
 	}
 	e.GotoXY(1, 4+(len(reglages.Actions)+1)/2)
 	for n := msgAideCtrl; n <= msgAideDerniere-1; n++ {

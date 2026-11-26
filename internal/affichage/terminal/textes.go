@@ -126,8 +126,8 @@ func (a *Application) ligneScore(s scores.Entree) string {
 		t += a.texte(cleAuNiveau) + strconv.Itoa(s.Niveau)
 	}
 	t += a.texte(cleAvec) + strconv.Itoa(s.Or) + a.texte(clePiece)
-	if s.Or > 1 {
-		t += "s"
+	if a.pluriel(s.Or) {
+		t += a.texte("objet.s")
 	}
 	return t + a.texte(cleDOr)
 }
@@ -190,6 +190,12 @@ func (a *Application) manuel() {
 			}
 		}
 	}
+}
+
+// pluriel suit la règle de la langue : à partir de 2 en français (« 0 pièce », comme
+// l'original), tout sauf 1 en anglais (« 0 gold pieces ») — clé pluriel.zero.
+func (a *Application) pluriel(n int) bool {
+	return n > 1 || n == 0 && a.texte("pluriel.zero") == "oui"
 }
 
 func (a *Application) langue() string { return a.texte("langue.code") }
