@@ -166,3 +166,36 @@ func TestCodeScores_regles_et_difficulte(t *testing.T) {
 		t.Error("le remaster est la règle par défaut")
 	}
 }
+
+func TestVolumes(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "reglages.json")
+	if err := os.WriteFile(chemin, []byte(`{"langue":"fr"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r, d := Charger(chemin), ParDefaut(); r.VolumeMusique != d.VolumeMusique || r.VolumeBruitages != d.VolumeBruitages {
+		t.Fatalf("un ancien fichier garde les volumes par défaut : %+v", r)
+	}
+	r := ParDefaut()
+	r.VolumeMusique, r.VolumeBruitages = 0, 140
+	if err := r.Enregistrer(chemin); err != nil {
+		t.Fatal(err)
+	}
+	if got := Charger(chemin); got.VolumeMusique != 0 || got.VolumeBruitages != VolumeMax {
+		t.Errorf("muet gardé, volume borné : %+v", got)
+	}
+	tests := []struct {
+		name string
+		v    int
+		want int
+	}{
+		{name: "monte_d_un_pas", v: 40, want: 40 + PasVolume},
+		{name: "du_maximum_au_silence", v: VolumeMax, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := VolumeSuivant(tt.v); got != tt.want {
+				t.Errorf("VolumeSuivant(%d) = %d, attendu %d", tt.v, got, tt.want)
+			}
+		})
+	}
+}

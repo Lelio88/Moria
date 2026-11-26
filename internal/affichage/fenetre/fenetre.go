@@ -20,6 +20,8 @@
 //     d'actions ne passe jamais dans l'ombre), le curseur et la bulle ; puis, si le réglage
 //     le demande, le filtre cathodique (cathodique.go) sur le tout. Les animations
 //     (animation.go) ne retiennent jamais le clavier : un nouveau lot coupe le précédent.
+//   - Le son (sons.go, audio.go) suit les mêmes lots que les animations : chaque lot ne
+//     sonne qu'une fois ; la musique suit le moment de jeu que l'écran annonce (Rendu).
 //   - La souris ne joue jamais elle-même : un clic devient une touche (ClicObjet, ClicMenu,
 //     Échap pour fermer le menu) que les écrans traduisent comme le clavier. La molette fait
 //     défiler le journal, sans rien dire aux écrans.
@@ -114,7 +116,7 @@ func Lancer(titre string, executer func(ecrans.Console) error) error {
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowSize(tailleInitiale())
 	errJeu := ebiten.RunGame(&jeuEbiten{f: f, r: r, crt: crt, lumiere: nouveauxCalquesLumiere(),
-		rougeur: imageRougeur()})
+		rougeur: imageRougeur(), son: nouvelleSonorisation()})
 	f.fermerFenetre()
 	<-f.finie // les écrans finissent toujours : Touche rend Fermeture désormais
 	if errJeu != nil && !errors.Is(errJeu, ebiten.Termination) {
@@ -163,6 +165,8 @@ type jeuEbiten struct {
 	rougeur *ebiten.Image
 	tampon  *ebiten.Image
 	crt     *ebiten.Shader
+	// son : musique et bruitages (audio.go) ; nil dans les tests, sans carte son.
+	son *sonorisation
 }
 
 // Update lit le clavier et transmet les touches ; il arrête la boucle quand les écrans ont
@@ -266,6 +270,9 @@ func (j *jeuEbiten) Draw(ecranEbiten *ebiten.Image) {
 		j.vue = vue
 		j.nouvelEcran()
 	}
+	if j.son != nil {
+		j.son.suivre(j.vue.rendu, j.image)
+	}
 	if version != j.dessine || j.ihm != j.ihmDessin {
 		j.redessiner()
 		j.dessine, j.ihmDessin = version, j.ihm
@@ -281,9 +288,15 @@ func (j *jeuEbiten) Draw(ecranEbiten *ebiten.Image) {
 
 // nouvelEcran : un nouveau lot d'animations commence, et la lumière suit l'écran.
 func (j *jeuEbiten) nouvelEcran() {
+	if inv := j.vue.inventaire; inv != nil && j.son != nil {
+		j.son.entendre(inv.Lot, inv.Animations, inv.Poupee, j.vue.rendu.VolumeBruitages)
+	}
 	pn := j.vue.panneau
 	if pn == nil {
 		return
+	}
+	if j.son != nil {
+		j.son.entendre(pn.Lot, pn.Animations, pn.Poupee, j.vue.rendu.VolumeBruitages)
 	}
 	j.lumiere.remplir(eclairer(pn))
 	if pn.Lot != j.scene.lot {

@@ -153,7 +153,9 @@ func (a *Application) raceEtClasse(r jeu.Race, c jeu.Classe) string {
 func (a *Application) finDePartie(s scores.Entree, fin jeu.Fin) error {
 	e := a.e
 	e.ClrScr()
+	a.musique = Musique{Genre: MusiqueMort}
 	if fin.Cause == jeu.CauseVictoire {
+		a.musique = Musique{Genre: MusiqueVictoire}
 		e.GotoXY(30, 2)
 		a.msg(msgGagne)
 		e.GotoXY(35, 3)
@@ -184,8 +186,10 @@ func (a *Application) finDePartie(s scores.Entree, fin jeu.Fin) error {
 
 // manuel reproduit 0x6921 : pages de 24 lignes, Espace pour la suite, F pour finir.
 // Correction de regles/05 B9 : le manuel est embarqué, il ne peut plus « manquer ».
-func (a *Application) manuel() {
-	lignes := langue.Manuel(a.langue())
+func (a *Application) manuel() { a.paginer(langue.Manuel(a.langue())) }
+
+// paginer montre des lignes par pages de 24 : Espace pour la suivante, F pour sortir.
+func (a *Application) paginer(lignes []string) {
 	e := a.e
 	for debut := 0; debut < len(lignes) && !a.quitter; debut += Lignes - 1 {
 		e.ClrScr()

@@ -54,9 +54,9 @@ jeu d'origine.
 |---|---|
 | `internal/hasard` | Générateur de Turbo Pascal (graine × 134775813 + 1 ; `Random(n)` = mot haut mod n). Seule source d'aléa du cœur, pour la fidélité des distributions et la reproductibilité. |
 | `internal/origine` | Déchiffre et découpe `MORIA4.DON` (textes CP437, 35 monstres, objets, poids, paliers d'expérience). Sert à produire les données du projet ; le jeu n'en dépend pas à l'exécution. |
-| `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. Races, classes et talents du remaster (`races.go`) : une création sans race ni classe est le mode Origine, exact. Relève aussi les faits de chaque commande (`Evenements` : pas, coups, morts, projectiles, or), sans hasard ni effet sur la partie, pour les animations et le son. |
+| `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. Races, classes et talents du remaster (`races.go`) : une création sans race ni classe est le mode Origine, exact. Relève aussi les faits de chaque commande (`Evenements` : pas, coups, souffle du dragon, morts, projectiles, or, objet brandi, revêtu, enfilé, bu, mangé ou lu), sans hasard ni effet sur la partie, pour les animations et le son. |
 | `cmd/icone` | Dessine le logo (un Silmaril) par programme, en PNG de 16 à 256 pixels, dans `internal/affichage/fenetre/icone/` ; la fenêtre en fait son icône (barre des tâches). Outil, jamais lancé par le jeu. |
-| `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (traduction complète, un test l'exige), `manuel_fr.txt` (MORIA.TXT extrait tel quel) et `manuel_fr_retouches.txt`, `manuel_en.txt`. Le remaster réécrit quelques textes datés (sexisme, accueil au seul masculin) dans `fr.txt`, qui l'emporte sur `fr_origine.txt`, et dans les retouches du manuel ; les originaux restent intacts. Les écarts de grammaire passent par des clés, jamais par du code propre à une langue : `objet.s_accord` (pluriel d'un adjectif, vide en anglais), `objet.apparence_ouvre`/`_ferme` (« une potion rouge » / « a potion (red) »), `article.elide_indefini` (« l' » / « an »), `article_indefini.N` (article imposé à une espèce : « an Orc »). |
+| `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (traduction complète, un test l'exige), `manuel_fr.txt` (MORIA.TXT extrait tel quel) et `manuel_fr_retouches.txt`, `manuel_en.txt`, `credits_fr.txt` et `credits_en.txt` (écran des crédits : auteurs et licences des images, de la police, des musiques et des bruitages). Le remaster réécrit quelques textes datés (sexisme, accueil au seul masculin) dans `fr.txt`, qui l'emporte sur `fr_origine.txt`, et dans les retouches du manuel ; les originaux restent intacts. Les écarts de grammaire passent par des clés, jamais par du code propre à une langue : `objet.s_accord` (pluriel d'un adjectif, vide en anglais), `objet.apparence_ouvre`/`_ferme` (« une potion rouge » / « a potion (red) »), `article.elide_indefini` (« l' » / « an »), `article_indefini.N` (article imposé à une espèce : « an Orc »). |
 | `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), affichage (réglage, ou `--fenetre` / `--terminal`), chemin des scores, graine tirée de l'horloge (seul usage du temps). Sous Windows, rouvre une console en mode terminal : Ebitengine libère celle d'un double-clic. |
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches, affichage. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
@@ -111,6 +111,7 @@ jeu d'origine.
 | Détails | menu `R` → 5 | panneau de la fenêtre seulement : jauges de nourriture et d'eau, effets actifs, noms des monstres en vue (panneau et bulles). Désactivé par défaut : l'original ne donne pas ces informations. Le terminal l'ignore. |
 | Animations | menu `R` → 6 | fenêtre seulement : complètes (par défaut), réduites (ni tremblement, ni éclat, ni rougeur, ni étincelles, ni vacillement de la torche) ou aucune (seuls les chiffres de dégâts et d'or restent, immobiles). |
 | Cathodique | menu `R` → 7 | fenêtre seulement : filtre « écran cathodique » (shader Kage : courbure, lignes de balayage, lueur, coins sombres), désactivé par défaut. |
+| Musique, Bruitages | menu `R` → 9, 0 | fenêtre seulement : volume de 0 (muet) à 100 %, par pas de 20 (60 et 80 % par défaut) ; le fond sonore des niveaux suit les bruitages. Toujours écrits dans le fichier : 0 est un choix. |
 | Règles | menu `R` → 8 | Remaster (par défaut : race et classe choisies à la création, talents, arme en main ; `docs/regles/07-races-classes.md`) ou Origine 1986 (le jeu exact). Chaque règle a ses tables de scores (`Reglages.CodeScores` : `scores.json`, `scores-remaster.json`, `scores-remaster-facile.json`…) ; une table illisible annule le choix. |
 | Touches | menu `R` → 3 | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
 
@@ -173,6 +174,17 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
   vert clair de l'original. Provenance : `internal/affichage/fenetre/images/SOURCES.md`.
 - **Clavier** : caractères dans la disposition du joueur (AZERTY compris), Ctrl+lettre = code
   1..26 comme ReadKey (AltGr exclu), flèches et effacement répétés quand on les tient.
+- **Son** (`sons.go` choisit, `audio.go` joue ; fichiers dans `sons/` et `musique/`, provenance
+  et licences dans leurs `SOURCES.md`, auteurs aussi à l'écran des crédits, menu `C`) :
+  - bruitages tirés des lots d'animations, donc de ce que le joueur voit ; un lot ne sonne
+    qu'une fois, chaque genre une fois par lot, les variantes alternent selon le numéro du
+    lot (aucun hasard). Pas muets ; morsure pour les araignées ; cotte de mailles sous les
+    coups quand le héros porte une armure ; un bruit par famille d'arme et d'équipement.
+    Dans l'inventaire, l'objet glissé sonne aussitôt (`Inventaire.Lot`, `Animations`) ;
+  - musique selon le moment que l'écran annonce (`ecrans.Rendu.Musique` : menu, niveau,
+    mort, victoire) : trois paliers de niveaux qui s'assombrissent, puis le repaire de
+    Morgoth ; fondu d'une liste à l'autre ; un fond sonore en boucle sous la musique des
+    niveaux. Le terminal est muet.
 - **Fermeture** : fermer la fenêtre rend Fermeture aux écrans, qui finissent proprement.
 
 ## Stratégie de test
@@ -212,5 +224,5 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 | Dépendance | Usage |
 |---|---|
 | `github.com/gdamore/tcell/v2` | Affichage terminal multiplateforme (V1) |
-| `github.com/hajimehoshi/ebiten/v2` | Affichage en fenêtre (Ebitengine) ; police dessinée par son `text/v2`, sans autre dépendance |
+| `github.com/hajimehoshi/ebiten/v2` | Affichage en fenêtre (Ebitengine) ; police dessinée par son `text/v2` ; son par son paquet `audio` et `audio/vorbis`, qui amènent `ebitengine/oto/v3` (sortie audio), `jfreymuth/oggvorbis` et `jfreymuth/vorbis` (décodage), `jfreymuth/pulse` (PulseAudio sous Linux), toutes indirectes |
 | DOSBox-X (local, `_outils/`) | Banc d'observation du jeu d'origine, non versionné |

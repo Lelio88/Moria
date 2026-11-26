@@ -261,6 +261,7 @@ func (p *Partie) manger() {
 		p.msg(msgRienAManger)
 		return
 	}
+	p.objetUtilise(ration)
 	mauvaise := p.g.Reel() < 0.08
 	if mauvaise && p.porteAmulette(amuletteChance) {
 		mauvaise = p.g.Reel() > 0.8
@@ -346,6 +347,7 @@ func (p *Partie) equiper(o *Objet) {
 		p.designer(o)
 		p.texte("objet.en_main")
 		eq.Arme, j.ClasseArme = o, classeArme(o)
+		p.objetUtilise(o)
 		return
 	}
 	if j.Force > forceMaxArmure {
@@ -362,6 +364,7 @@ func (p *Partie) equiper(o *Objet) {
 		return
 	}
 	*place = o
+	p.objetUtilise(o)
 	p.msg(msgMaintenantPorte)
 	p.designer(o)
 	p.texte("ponctuation.point")
@@ -456,6 +459,7 @@ func (p *Partie) enfiler(o *Objet) {
 	}
 	k := p.doigtLibre()
 	p.equipement.Anneaux[k] = o
+	p.objetUtilise(o)
 	p.msg(msgEnfile)
 	p.designer(o)
 	p.texte("ponctuation.point")

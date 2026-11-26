@@ -19,6 +19,7 @@ type consoleDeTest struct {
 	vusPanneaux []*Panneau // panneau de chaque écran montré (nil hors partie)
 	// vusInventaires : inventaire de chaque écran montré (nil hors écran « i »)
 	vusInventaires []*Inventaire
+	vusRendus      []Rendu // réglages d'affichage joints à chaque écran montré
 }
 
 func (c *consoleDeTest) Montrer(e *Ecran) {
@@ -30,6 +31,7 @@ func (c *consoleDeTest) Montrer(e *Ecran) {
 	c.ecrans = append(c.ecrans, b.String())
 	c.vusPanneaux = append(c.vusPanneaux, e.Panneau())
 	c.vusInventaires = append(c.vusInventaires, e.Inventaire())
+	c.vusRendus = append(c.vusRendus, e.Rendu())
 }
 
 func (c *consoleDeTest) Touche() Touche {

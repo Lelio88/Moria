@@ -1,0 +1,34 @@
+                                    CREDITS
+
+  Moria v4.1.1, AJM86: the original game, written in Turbo Pascal.
+  This remaster: Go, Ebitengine and tcell.
+
+  GRAPHICS
+    Tiles and paper doll: Dungeon Crawl Stone Soup, « 32x32 tiles » (CC0)
+    Font: Px437 IBM VGA 8x16, VileR, int10h.org (CC BY-SA 4.0)
+
+  MUSIC (re-encoded as Ogg Vorbis)
+    First Light After the Dungeon .......... brvis (CC-BY 4.0)
+    Dungeon 02, Dungeon 03, Dungeon 04 ..... Fantasy Musica (CC-BY-SA 4.0)
+    RPG Ambience - Dungeon ................. Hitctrl (CC-BY 3.0)
+    Dread Castle ........................... Scrabbit (CC-BY 4.0)
+    (Dark) The Whispering Shadows Dungeon .. Clement Panchout (CC-BY 4.0)
+    Dark Lands ............................. Alexandr Zhelanov (CC-BY 4.0)
+    The Precipice of Victory ............... InspectorJ (CC-BY 3.0)
+    Game Over II ........................... Kistol (CC0)
+    Dungeon Ambience ....................... yd (CC0)
+    Loopable Dungeon Ambience .............. JaggedStone (CC0)
+
+  SOUND EFFECTS (re-encoded, some shortened)
+    Spell Sounds Starter Pack .............. p0ss (CC-BY-SA 3.0)
+    DAMAGE SOUNDS (Male) ................... VoiceBosch (CC-BY-SA 4.0)
+    RPG Sound Pack ......................... artisticdude (CC0)
+    RPG Audio .............................. Kenney (CC0)
+    Hurt Sound Effects ..................... EZduzziteh (CC0)
+    Fantasy Weapons and Apparel SFX Library  Vehicle (CC0)
+    35 wooden cracks/hits/destructions ..... Independent (CC0)
+    7 Eating Crunches ...................... StarNinjas (CC0)
+    Various Paper Sound Effects ............ Luckius (CC0)
+
+  All published on OpenGameArt.org. Full licences: the SOURCES.md files.
+  Thank you all.

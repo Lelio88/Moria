@@ -53,6 +53,7 @@ const (
 // parchemin, renommage.
 func (p *Partie) lire(o *Objet) {
 	j := &p.Joueur
+	p.objetUtilise(o)
 	t := o.Type
 	rate := j.NiveauXP/2+j.Int < p.g.Intn(21)
 	if rate && p.porteAmulette(amuletteMonstres) {

@@ -89,6 +89,10 @@ func (s scene) animer(c *calques, a ecrans.Animation, e int) {
 			s.eclat(c, a.De, e, teinteBlanc)
 		}
 		s.secouer(c, e)
+	case ecrans.AnimSouffle: // le feu du dragon : un éclat rouge sur le héros, l'écran tremble
+		s.chiffre(c, a.Vers, e, fmt.Sprintf("-%d", a.Valeur), teinteRougeVif)
+		s.eclat(c, a.Vers, e, teinteRougeVif)
+		s.secouer(c, e)
 	case ecrans.AnimMort:
 		s.effacer(c, a, e)
 	case ecrans.AnimProjectile:

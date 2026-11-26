@@ -144,3 +144,31 @@ func TestInventaire_menu_d_un_objet(t *testing.T) {
 		t.Errorf("le menu « brandir » de l'inventaire : arme %+v", a)
 	}
 }
+
+// L'objet glissé sur le personnage sonne aussitôt, dans l'inventaire, et pas une seconde
+// fois de retour sur la carte.
+func TestInventaire_le_geste_sonne_tout_de_suite(t *testing.T) {
+	v, c := guerrierNain(t, nil)
+	arc := lettre(t, v, jeu.CatArme, jeu.ArmeArc)
+	c.touches = []Touche{{Car: 'i'}, {Speciale: Glisser, Car: arc, Rang: CibleCorps}, {Speciale: Echap}}
+	v.boucle()
+	var sonne *Inventaire
+	for _, inv := range c.vusInventaires {
+		if inv != nil && len(inv.Animations) > 0 {
+			sonne = inv
+		}
+	}
+	if sonne == nil || sonne.Animations[0].Genre != AnimObjet || sonne.Animations[0].TypeObjet != jeu.ArmeArc ||
+		sonne.Lot == 0 {
+		t.Fatalf("inventaire après le geste : %+v", sonne)
+	}
+	for _, pn := range c.vusPanneaux {
+		if pn != nil && pn.Lot > sonne.Lot {
+			for _, a := range pn.Animations {
+				if a.Genre == AnimObjet {
+					t.Fatal("l'objet sonne deux fois")
+				}
+			}
+		}
+	}
+}

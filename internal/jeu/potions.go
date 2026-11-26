@@ -64,6 +64,7 @@ const (
 // boire reproduit 0xC8DD : hydratation, effet, armure qui éclate, consommation, renommage.
 func (p *Partie) boire(o *Objet) {
 	j := &p.Joueur
+	p.objetUtilise(o)
 	j.compteurs[EffetSoif] += p.diff.apport(200 + p.g.Intn(100))
 	t := o.Type
 	if m, ok := messagesPotions[t]; ok {

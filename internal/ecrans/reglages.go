@@ -19,7 +19,8 @@ const (
 )
 
 // reglages affiche le menu des réglages du remaster : langue, difficulté, touches,
-// affichage, détails, animations, filtre cathodique. Chaque choix est enregistré tout de
+// affichage, détails, animations, filtre cathodique, règles, volumes de la musique et des
+// bruitages (9 et 0). Chaque choix est enregistré tout de
 // suite ; il s'applique aussitôt, sauf l'affichage, choisi au lancement du programme.
 func (a *Application) reglages() error {
 	for !a.quitter {
@@ -39,10 +40,12 @@ func (a *Application) reglages() error {
 			{a.texte("reglages.animations"), a.texte(langue.Cle("animations." + a.r.Animations))},
 			{a.texte("reglages.cathodique"), a.texte(cleOuiNon(a.r.Cathodique))},
 			{a.texte("reglages.regles"), a.texte(langue.Cle("regles." + a.r.Regles))},
+			{a.texte("reglages.musique"), fmt.Sprintf("%d %%", a.r.VolumeMusique)},
+			{a.texte("reglages.bruitages"), fmt.Sprintf("%d %%", a.r.VolumeBruitages)},
 		}
 		for i, l := range lignes {
-			e.GotoXY(colReglages, 7+2*i) // huit réglages au-dessus de la ligne d'aide
-			e.Ecrire(fmt.Sprintf("%d   %-14s: %s", i+1, l[0], l[1]))
+			e.GotoXY(colReglages, 7+i+i/2) // dix réglages, par paires, au-dessus de la ligne d'aide
+			e.Ecrire(fmt.Sprintf("%d   %-14s: %s", (i+1)%10, l[0], l[1]))
 		}
 		a.aideReglages("reglages.aide")
 		var err error
@@ -69,6 +72,14 @@ func (a *Application) reglages() error {
 			err = a.enregistrer(r)
 		case '8':
 			err = a.basculerRegles()
+		case '9':
+			r := a.r
+			r.VolumeMusique = reglages.VolumeSuivant(r.VolumeMusique)
+			err = a.enregistrer(r)
+		case '0':
+			r := a.r
+			r.VolumeBruitages = reglages.VolumeSuivant(r.VolumeBruitages)
+			err = a.enregistrer(r)
 		default:
 			return nil
 		}

@@ -41,6 +41,7 @@ type Application struct {
 	// cheminReglages : fichier des réglages ; vide, le menu des réglages n'apparaît pas.
 	cheminReglages string
 	r              reglages.Reglages // réglages en cours (difficulté, touches)
+	musique        Musique           // ce que l'écran en cours appelle (animations.go)
 }
 
 // AvecReglages active le menu des réglages, enregistrés dans chemin, et applique ceux qui
@@ -86,6 +87,7 @@ func (a *Application) Lancer() error {
 		return err
 	}
 	for !a.quitter {
+		a.musique = Musique{Genre: MusiqueMenu}
 		a.menu()
 		switch k := a.touche(); {
 		case k.Speciale == Fermeture:
@@ -103,6 +105,8 @@ func (a *Application) Lancer() error {
 			}
 		case a.estLettre(k, "touche.menu.finir"):
 			return nil
+		case a.estLettre(k, "touche.menu.credits"):
+			a.paginer(langue.Credits(a.langue()))
 		case a.estLettre(k, "touche.menu.reglages") && a.cheminReglages != "":
 			if err := a.reglages(); err != nil {
 				return err
@@ -123,6 +127,8 @@ func (a *Application) menu() {
 		e.GotoXY(20, 15+2*i)
 		a.msg(msgChoix1 + i)
 	}
+	e.GotoXY(20, 11)
+	e.Ecrire(a.texte("menu.credits"))
 	if a.cheminReglages != "" {
 		e.GotoXY(20, 13)
 		e.Ecrire(a.texte("menu.reglages"))
@@ -204,6 +210,7 @@ func (a *Application) jouer() error {
 	a.e.ClrScr()
 	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(a.graine())}
 	vp.boucle()
+	a.musique = Musique{Genre: MusiqueMenu}
 	if fin, ok := p.Terminee(); ok && !a.quitter {
 		return a.finDePartie(scores.Entree{Nom: nom, Niveau: fin.Niveau, Or: fin.Or, Cause: int(fin.Cause),
 			Race: int(race), Classe: int(classe)}, fin)

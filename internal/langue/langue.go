@@ -123,6 +123,16 @@ func Manuel(code string) []string {
 	return lignes
 }
 
+// Credits renvoie les lignes de l'écran des crédits (auteurs et licences des images, de la
+// police, des musiques et des bruitages), dans la langue code, ou en français.
+func Credits(code string) []string {
+	brut, err := fichiers.ReadFile("credits_" + code + ".txt")
+	if err != nil {
+		brut, _ = fichiers.ReadFile("credits_fr.txt")
+	}
+	return strings.Split(strings.TrimRight(string(brut), "\n"), "\n")
+}
+
 // retoucher remplace dans lignes chaque bloc « <<< anciennes === nouvelles >>> » ; il
 // signale le premier bloc dont les lignes d'origine sont introuvables.
 func retoucher(lignes []string, brut []byte) ([]string, error) {

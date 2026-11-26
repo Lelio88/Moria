@@ -6,7 +6,9 @@ import (
 )
 
 // Animations : les événements de la partie (jeu.Evenement), traduits en cases de l'écran
-// pour un affichage qui sait les animer (la fenêtre). Le terminal les ignore.
+// pour un affichage qui sait les animer et les sonoriser (la fenêtre). Le terminal les
+// ignore. Les bruits suivent les animations : ce que le joueur ne voit pas ne s'entend pas
+// non plus, sauf ce qui lui arrive à lui (objet utilisé, souffle reçu).
 //
 // Choix non évidents :
 //   - On n'anime que ce que le joueur voit : un monstre qui bouge n'est animé que si la case
@@ -35,6 +37,8 @@ const (
 	AnimBlessure                                // le joueur (Vers) perd Valeur PV hors des coups de monstre
 	AnimTeleportation                           // le joueur passe de De à Vers sans marcher
 	AnimNiveau                                  // nouveau niveau : fondu au noir
+	AnimObjet                                   // le joueur utilise un objet (Valeur : catégorie, TypeObjet : type)
+	AnimSouffle                                 // le joueur (Vers) perd Valeur PV dans le feu d'un dragon
 )
 
 // ProjectileSort : Valeur d'une AnimProjectile de baguette.
@@ -47,9 +51,11 @@ type Point struct{ X, Y int }
 type Animation struct {
 	Genre    GenreAnimation
 	De, Vers Point
-	Tuile    Tuile // ce qui bouge ou disparaît, tel que dessiné
+	Tuile    Tuile // ce qui bouge ou disparaît, tel que dessiné ; l'attaquant vu d'un AnimTouche
 	Fond     Tuile // terrain dessiné sous la case d'arrivée d'un pas
 	Valeur   int
+	// TypeObjet : type de l'objet d'un AnimObjet, dans sa catégorie (Valeur).
+	TypeObjet int
 }
 
 // NiveauAnimations : réglage Animations, pour l'affichage.
@@ -62,15 +68,37 @@ const (
 	AnimationsAucune
 )
 
-// Rendu : les réglages qui ne regardent que l'affichage (la fenêtre), joints à chaque écran.
+// Rendu : les réglages qui ne regardent que l'affichage (la fenêtre), joints à chaque écran,
+// et la musique que l'écran appelle.
 type Rendu struct {
 	Animations NiveauAnimations
 	Cathodique bool
+	Musique    Musique
+	// Volumes, de 0 à 100 %.
+	VolumeMusique, VolumeBruitages int
+}
+
+// GenreMusique : le moment de jeu que la musique accompagne.
+type GenreMusique uint8
+
+// Moments de jeu.
+const (
+	MusiqueMenu     GenreMusique = iota // hors partie : menu, création, réglages, scores
+	MusiqueNiveau                       // la partie, au niveau Niveau
+	MusiqueMort                         // la fin d'une partie perdue
+	MusiqueVictoire                     // la sortie de Moria, le Silmaril en main
+)
+
+// Musique : ce que l'écran montré appelle ; l'affichage choisit les morceaux.
+type Musique struct {
+	Genre  GenreMusique
+	Niveau int
 }
 
 // appliquerRendu joint à l'écran les réglages d'affichage en cours.
 func (a *Application) appliquerRendu() {
-	r := Rendu{Cathodique: a.r.Cathodique}
+	r := Rendu{Cathodique: a.r.Cathodique, Musique: a.musique, VolumeMusique: a.r.VolumeMusique,
+		VolumeBruitages: a.r.VolumeBruitages}
 	switch a.r.Animations {
 	case reglages.AnimationsReduites:
 		r.Animations = AnimationsReduites
@@ -125,7 +153,7 @@ func (v *vuePartie) traduire(evenements []jeu.Evenement, avant etatAnime) []Anim
 		if e.Type == jeu.EvPas && !e.Monstre {
 			pas = true
 		}
-		if e.Type == jeu.EvTouche {
+		if e.Type == jeu.EvTouche || e.Type == jeu.EvSouffle {
 			touche += e.Valeur
 		}
 		if a, ok := v.traduireUn(e); ok {
@@ -172,10 +200,14 @@ func (v *vuePartie) traduireUn(e jeu.Evenement) (Animation, bool) {
 		return Animation{Genre: AnimRate, Vers: vers}, true
 	case jeu.EvTouche:
 		a := Animation{Genre: AnimTouche, Vers: joueur, Valeur: e.Valeur}
-		if v.tuileEcran(de).Genre == TuileMonstre {
-			a.De = de
+		if t := v.tuileEcran(de); t.Genre == TuileMonstre {
+			a.De, a.Tuile = de, t
 		}
 		return a, true
+	case jeu.EvSouffle:
+		return Animation{Genre: AnimSouffle, Vers: joueur, Valeur: e.Valeur}, true
+	case jeu.EvObjet:
+		return Animation{Genre: AnimObjet, Vers: joueur, Valeur: e.Valeur, TypeObjet: e.TypeObjet}, true
 	case jeu.EvEsquive:
 		return Animation{Genre: AnimEsquive, Vers: joueur}, true
 	case jeu.EvMort:

@@ -37,6 +37,10 @@ type Inventaire struct {
 	Titres     TitresInventaire
 	Menu       *Menu
 	Question   bool // la partie attend un objet : un clic y répond, les gestes sont coupés
+	// Lot et Animations : les objets utilisés par le dernier geste (AnimObjet), numérotés
+	// comme les lots du panneau, pour que la fenêtre les fasse entendre une seule fois.
+	Lot        int
+	Animations []Animation
 }
 
 // TitresInventaire : libellés traduits de l'écran.
@@ -132,7 +136,9 @@ func (v *vuePartie) pageInventaire(page int, menu *Menu) {
 	e.ClrEol()
 	pn := v.panneau()
 	t := v.a.texte
+	lot, objets := v.objetsUtilises()
 	e.AvecInventaire(&Inventaire{Poupee: v.poupee(), Sac: pn.Sac, Equipement: pn.Equipement,
+		Lot: lot, Animations: objets,
 		Message: strings.TrimSpace(string(v.message[min(v.debutMessage, len(v.message)):])),
 		Titres: TitresInventaire{Titre: t("inventaire.titre"), Sac: pn.Titres.Sac,
 			Equipement: pn.Titres.Equipement, Sol: t("inventaire.sol"), Aide: t("inventaire.aide")},
@@ -212,4 +218,24 @@ func (v *vuePartie) actionGlissee(o *jeu.Objet, cible int) string {
 			jeu.CatNourriture: "manger"}[o.Categorie]
 	}
 	return ""
+}
+
+// objetsUtilises retire des événements en attente les objets utilisés depuis l'inventaire
+// et en fait un lot d'animations (AnimObjet) : la fenêtre les fait entendre sur-le-champ,
+// la carte ne les rejouera pas. Sans objet utilisé, le lot est celui de la carte.
+func (v *vuePartie) objetsUtilises() (int, []Animation) {
+	var objets []Animation
+	reste := v.evenements[:0]
+	for _, e := range v.evenements {
+		if e.Type == jeu.EvObjet {
+			objets = append(objets, Animation{Genre: AnimObjet, Valeur: e.Valeur, TypeObjet: e.TypeObjet})
+			continue
+		}
+		reste = append(reste, e)
+	}
+	v.evenements = reste
+	if len(objets) > 0 {
+		v.lot++
+	}
+	return v.lot, objets
 }

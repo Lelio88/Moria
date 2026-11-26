@@ -218,7 +218,7 @@ func (p *Partie) souffle(m *Monstre) {
 	}
 	pertes := p.diff.degats(d)
 	j.PV -= pertes
-	p.evenement(Evenement{Type: EvTouche, De: m.Position, Valeur: pertes, Monstre: true, Apparence: m.Apparence})
+	p.evenement(Evenement{Type: EvSouffle, De: m.Position, Valeur: pertes, Monstre: true, Apparence: m.Apparence})
 	if j.PV < 1 {
 		p.mourirSousLesCoups(m)
 		return

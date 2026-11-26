@@ -1,7 +1,7 @@
 package jeu
 
 // Événements de la partie : ce qui s'est passé pendant une commande (un pas, un coup, une
-// mort, un projectile, de l'or ramassé), pour que les affichages l'animent et, plus tard, le
+// mort, un projectile, de l'or ramassé, un objet utilisé), pour que les affichages l'animent et, plus tard, le
 // sonorisent. L'original ne connaissait que la ligne de messages ; les événements n'en sont
 // pas une traduction mais un relevé des faits, posé aux endroits où le cœur les décide.
 //
@@ -35,6 +35,12 @@ const (
 	EvProjectile
 	// EvOr : le joueur ramasse Valeur pièces d'or en Vers.
 	EvOr
+	// EvObjet : le joueur brandit, revêt, enfile, boit, mange ou lit un objet (Valeur : sa
+	// catégorie, TypeObjet : son type). Un refus (déjà en main, place prise) n'en produit
+	// pas.
+	EvObjet
+	// EvSouffle : le dragon en De crache son feu sur le joueur (Valeur : PV perdus).
+	EvSouffle
 )
 
 // ProjectileSort : la Valeur d'un EvProjectile de baguette (les objets lancés portent leur
@@ -48,6 +54,7 @@ type Evenement struct {
 	Valeur    int
 	Monstre   bool // EvPas : c'est un monstre qui bouge ; EvCoup : la cible est un monstre
 	Apparence int  // espèce affichée du monstre concerné (0 : aucun)
+	TypeObjet int  // EvObjet : type de l'objet dans sa catégorie
 	Niveau    int  // niveau où l'événement a eu lieu
 }
 
@@ -61,4 +68,10 @@ func (p *Partie) Evenements() []Evenement {
 func (p *Partie) evenement(e Evenement) {
 	e.Niveau = p.Courant
 	p.evenements = append(p.evenements, e)
+}
+
+// objetUtilise relève l'objet o que le joueur vient de brandir, revêtir, enfiler, boire,
+// manger ou lire.
+func (p *Partie) objetUtilise(o *Objet) {
+	p.evenement(Evenement{Type: EvObjet, Valeur: int(o.Categorie), TypeObjet: o.Type, Vers: p.Joueur.Position})
 }

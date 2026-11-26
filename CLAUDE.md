@@ -30,7 +30,7 @@ Topologie rapide :
 - **Langage** : Go 1.26 (module `github.com/Lelio88/moria`)
 - **Terminal** : `github.com/gdamore/tcell/v2` (validé ; multiplateforme)
 - **Fenêtre** : `github.com/hajimehoshi/ebiten/v2` (Ebitengine ; sans cgo sous Windows et macOS, cgo et X11/GL pour compiler sous Linux)
-- **Ressources embarquées** : tuiles Dungeon Crawl (CC0) et police Px437 IBM VGA (CC BY-SA 4.0) — provenance dans `internal/affichage/fenetre/*/SOURCES.md`
+- **Ressources embarquées** : tuiles Dungeon Crawl (CC0), police Px437 IBM VGA (CC BY-SA 4.0), musiques et bruitages d'OpenGameArt (CC0, CC-BY, CC-BY-SA ; son par `ebiten/v2/audio`) — provenance dans `internal/affichage/fenetre/*/SOURCES.md`, auteurs à l'écran des crédits
 - Rien d'autre : bibliothèque standard en priorité.
 
 ## IV. Garde-Fous non négociables
@@ -90,5 +90,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : inventaire en poupée (personnage équipé dessiné, glisser-déposer), poupée du héros sur la carte.
-- **Focus immédiat** : son (bruitages branchés sur les événements, musiques libres à choisir à l'écoute), puis rediffusions et défi du jour, vue première personne.
+- **Dernier focus** : son — bruitages tirés des animations, musiques choisies à l'écoute selon le moment et la profondeur, volumes en réglage, écran des crédits.
+- **Focus immédiat** : rediffusions et défi du jour, puis vue première personne.

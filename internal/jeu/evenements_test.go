@@ -154,3 +154,74 @@ func TestEvenements_sans_effet_sur_la_partie(t *testing.T) {
 		t.Fatal("lire les événements a changé la partie")
 	}
 }
+
+// Chaque objet utilisé ou équipé est relevé, avec sa catégorie et son type : l'affichage
+// en tire le bruit (une épée qu'on dégaine, une cotte de mailles, une potion).
+func TestEvenements_objet_utilise(t *testing.T) {
+	tests := []struct {
+		name  string
+		objet *Objet
+		agir  func(p *Partie, o *Objet)
+	}{
+		{name: "arme_brandie", objet: &Objet{Categorie: CatArme, Type: ArmeArc, Quantite: 1},
+			agir: func(p *Partie, o *Objet) { p.equiper(o) }},
+		{name: "heaume_revetu", objet: &Objet{Categorie: CatArmure, Type: ArmureHeaume, Quantite: 1},
+			agir: func(p *Partie, o *Objet) { p.equiper(o) }},
+		{name: "anneau_enfile", objet: &Objet{Categorie: CatAnneau, Type: 1, Quantite: 1},
+			agir: func(p *Partie, o *Objet) { p.enfiler(o) }},
+		{name: "potion_bue", objet: &Objet{Categorie: CatPotion, Type: 1, Quantite: 1},
+			agir: func(p *Partie, o *Objet) { p.boire(o) }},
+		{name: "parchemin_lu", objet: &Objet{Categorie: CatParchemin, Type: 1, Quantite: 1},
+			agir: func(p *Partie, o *Objet) { p.lire(o) }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := nouvelle(t, 1)
+			p.Joueur.Force = 10
+			p.sac = append(p.sac, tt.objet)
+			p.Evenements()
+			tt.agir(p, tt.objet)
+			e, ok := trouver(p.Evenements(), EvObjet)
+			if !ok || e.Valeur != int(tt.objet.Categorie) || e.TypeObjet != tt.objet.Type {
+				t.Fatalf("objet = %+v (trouvé %v)", e, ok)
+			}
+		})
+	}
+}
+
+func TestEvenements_ration_mangee_et_refus_muet(t *testing.T) {
+	p := nouvelle(t, 1)
+	p.Evenements()
+	p.manger()
+	if e, ok := trouver(p.Evenements(), EvObjet); !ok || e.Valeur != int(CatNourriture) {
+		t.Fatalf("ration = %+v", e)
+	}
+	arme := p.equipement.Arme
+	if arme == nil {
+		t.Skip("pas d'arme en main au départ")
+	}
+	p.Evenements()
+	p.equiper(arme) // déjà en main : refusé, rien ne s'entend
+	if _, ok := trouver(p.Evenements(), EvObjet); ok {
+		t.Error("un refus ne fait pas de bruit")
+	}
+}
+
+func TestEvenements_souffle_du_dragon(t *testing.T) {
+	p := nouvelle(t, 1)
+	p.Joueur.Position = Position{Y: 10, X: 40}
+	p.Joueur.PV, p.Joueur.Cape = 1000, -1000 // le souffle part à coup sûr
+	m := couloir(p, 6)
+	m.Position = Position{Y: 10, X: 41}
+	m.NbDes, m.Faces = 1, 1
+	p.Evenements()
+	p.souffle(m)
+	ev := p.Evenements()
+	e, ok := trouver(ev, EvSouffle)
+	if !ok || e.De != m.Position || e.Valeur < 1 {
+		t.Fatalf("souffle = %+v dans %v", e, genres(ev))
+	}
+	if _, ok := trouver(ev, EvTouche); ok {
+		t.Error("le souffle n'est pas un coup de griffe")
+	}
+}

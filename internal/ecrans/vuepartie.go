@@ -242,6 +242,7 @@ func (v *vuePartie) effacerMessage() {
 // redessiner reproduit Redessine(23) : message, carte, barre d'état.
 func (v *vuePartie) redessiner() {
 	e := v.a.e
+	v.a.musique = Musique{Genre: MusiqueNiveau, Niveau: v.p.Courant}
 	v.dessinerCarte()
 	v.animer()
 	e.GotoXY(1, 1)

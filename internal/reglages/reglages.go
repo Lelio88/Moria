@@ -1,7 +1,7 @@
 // Package reglages garde les préférences du joueur entre deux parties, dans un fichier JSON
 // du dossier de configuration de l'utilisateur (os.UserConfigDir()/moria/reglages.json).
 //
-// Cinq réglages :
+// Les réglages :
 //   - Langue : catalogue de internal/langue ;
 //   - Difficulte : un préréglage (Origine, Facile, Difficile) ou Personnalisé, dont les
 //     leviers sont gardés dans Perso. Les leviers sont des paramètres du cœur
@@ -16,7 +16,10 @@
 //     vacillement de la torche) ou aucune ; fenêtre seulement ;
 //   - Cathodique : filtre « écran cathodique » de la fenêtre, désactivé par défaut ;
 //   - Regles : Remaster (par défaut : races, classes et talents) ou Origine 1986 (le jeu
-//     exact). Chaque règle a ses tables de scores.
+//     exact). Chaque règle a ses tables de scores ;
+//   - VolumeMusique, VolumeBruitages : de 0 (muet) à 100 %, par pas de 20 ; fenêtre
+//     seulement. Toujours écrits (0 est un choix) : un fichier qui ne les a pas encore
+//     garde les volumes par défaut.
 //
 // Un fichier absent, illisible ou incohérent donne les réglages par défaut pour ce qu'il
 // a de faux, qui reproduisent le jeu d'origine (préréglage Origine, touches d'origine).
@@ -84,12 +87,30 @@ type Reglages struct {
 	Animations string            `json:"animations,omitempty"`
 	Cathodique bool              `json:"cathodique,omitempty"`
 	Regles     string            `json:"regles,omitempty"`
+	// Volumes de la fenêtre, en pour cent.
+	VolumeMusique   int `json:"volume_musique"`
+	VolumeBruitages int `json:"volume_bruitages"`
+}
+
+// Volumes : de 0 à VolumeMax, par pas de PasVolume.
+const (
+	VolumeMax = 100
+	PasVolume = 20
+)
+
+// VolumeSuivant : le volume d'un pas au-dessus, le silence après le maximum.
+func VolumeSuivant(v int) int {
+	if v >= VolumeMax {
+		return 0
+	}
+	return min(v+PasVolume, VolumeMax)
 }
 
 // ParDefaut renvoie les réglages du jeu d'origine.
 func ParDefaut() Reglages {
 	return Reglages{Langue: "fr", Difficulte: DifficulteOrigine, Perso: jeu.PreReglageOrigine,
-		Affichage: AffichageFenetre, Animations: AnimationsCompletes, Regles: ReglesRemaster}
+		Affichage: AffichageFenetre, Animations: AnimationsCompletes, Regles: ReglesRemaster,
+		VolumeMusique: 60, VolumeBruitages: 80}
 }
 
 // Charger lit les réglages ; à défaut de fichier lisible, les réglages par défaut.
@@ -120,6 +141,8 @@ func (r Reglages) normalises() Reglages {
 		r.Animations = AnimationsCompletes
 	}
 	r.Perso = r.Perso.Bornee()
+	r.VolumeMusique = min(max(r.VolumeMusique, 0), VolumeMax)
+	r.VolumeBruitages = min(max(r.VolumeBruitages, 0), VolumeMax)
 	r.Touches = r.touchesValides()
 	return r
 }

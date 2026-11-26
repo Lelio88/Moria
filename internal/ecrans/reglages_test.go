@@ -188,3 +188,15 @@ func TestReglages_affichage_pour_le_prochain_lancement(t *testing.T) {
 		t.Errorf("affichage enregistré = %q", got)
 	}
 }
+
+func TestReglages_volumes(t *testing.T) {
+	dir := t.TempDir()
+	c := lancerAvecReglages(t, dir, "fr", touches("R900xF")) // musique +20, bruitages +20 deux fois
+	if !c.vu("9   Musique       : 80 %") || !c.vu("0   Bruitages     : 0 %") {
+		t.Fatal("volumes non affichés")
+	}
+	r := reglages.Charger(filepath.Join(dir, "r.json"))
+	if r.VolumeMusique != 80 || r.VolumeBruitages != 0 {
+		t.Errorf("volumes enregistrés : %d, %d", r.VolumeMusique, r.VolumeBruitages)
+	}
+}

@@ -116,3 +116,20 @@ func TestManuel_retouches(t *testing.T) {
 		t.Error("une retouche introuvable doit être signalée")
 	}
 }
+
+func TestCredits_tiennent_dans_l_ecran(t *testing.T) {
+	for _, code := range Langues {
+		lignes := Credits(code)
+		if len(lignes) < 10 {
+			t.Fatalf("%s : %d lignes de crédits", code, len(lignes))
+		}
+		for _, l := range lignes {
+			if n := len([]rune(l)); n > 80 {
+				t.Errorf("%s : ligne de %d caractères : %q", code, n, l)
+			}
+		}
+	}
+	if Credits("xx")[0] != Credits("fr")[0] {
+		t.Error("une langue sans crédits traduits montre les crédits français")
+	}
+}
