@@ -101,6 +101,8 @@ type Creation struct {
 	// Race et Classe (races.go) : toutes deux nulles pour le mode Origine.
 	Race   Race
 	Classe Classe
+	// Usure : l'équipement s'use (usure.go) ; ignorée hors du remaster.
+	Usure bool
 }
 
 // Caracteristiques renvoie Force, Dextérité et Intelligence de la création.

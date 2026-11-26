@@ -51,6 +51,10 @@ type Application struct {
 	cheminDefis string
 	maintenant  func() time.Time
 	verdicts    map[string]rediffusion.Verdict
+	// vue3D : la partie se montre en première personne (vue3d.go), pour toute la séance.
+	vue3D bool
+	// lots : le dernier lot d'animations numéroté, sur toute la séance (animations.go).
+	lots int
 }
 
 // AvecReglages active le menu des réglages, enregistrés dans chemin, et applique ceux qui
@@ -230,6 +234,7 @@ func (a *Application) jouer() error {
 	}
 	c.Difficulte = a.r.DifficulteDeJeu()
 	c.Race, c.Classe = race, classe
+	c.Usure = a.r.Remaster() && !a.r.SansUsure
 	graine := a.graine()
 	graineAffichage := a.graine()
 	fin, ok, err := a.partie(c, graine, graineAffichage, a.enregistrement(graine, graineAffichage, c), "")
@@ -337,19 +342,21 @@ func (a *Application) repartir(nom string) (jeu.Creation, bool) {
 			e.GotoXY(5, 4+i)
 			e.Ecrire(a.texte(k))
 		}
+		e.GotoXY(5, 8)
+		e.Ecrire(a.texte("creation.reste"))
 		e.GotoXY(21, 4)
 		f, _ := strconv.Atoi(a.lireLigne(2, chiffre))
 		a.reste(44 - f)
 		e.GotoXY(21, 5)
 		d, _ := strconv.Atoi(a.lireLigne(2, chiffre))
 		a.reste(44 - f - d)
+		e.GotoXY(21, 6) // l'intelligence reçue, montrée même hors de 3..18
+		e.Ecrire(strconv.Itoa(44 - f - d))
 		c := jeu.Creation{Nom: nom, Force: f, Dex: d}
 		if c.Valide() {
-			e.GotoXY(21, 6)
-			e.Ecrire(strconv.Itoa(44 - f - d))
 			return c, true
 		}
-		e.GotoXY(5, 8)
+		e.GotoXY(5, 10)
 		e.Ecrire(a.texte("creation.invalide"))
 		e.GotoXY(65, Lignes)
 		a.encore()

@@ -344,8 +344,8 @@ func bulle(v *instantane, zones []zone, x, y int) string {
 	if z, ok := zoneEn(zones, x, y, zoneObjet, zoneBulle); ok {
 		return z.bulle
 	}
-	if v.panneau == nil || y < cote || y >= hautPanneau-cote || x < 0 || x >= largeurCanevas {
-		return "" // hors de la carte (lignes 2 à 24)
+	if v.panneau == nil || v.panneau.Vue3D != nil || y < cote || y >= hautPanneau-cote || x < 0 || x >= largeurCanevas {
+		return "" // hors de la carte (lignes 2 à 24), ou carte remplacée par la vue première personne
 	}
 	k := v.cases[y/cote][x/cote]
 	return nomDeTuile(k.Tuile, &v.panneau.Noms)

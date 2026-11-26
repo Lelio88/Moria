@@ -31,12 +31,12 @@ Topologie rapide :
 - **Langage** : Go 1.26 (module `github.com/Lelio88/moria`)
 - **Terminal** : `github.com/gdamore/tcell/v2` (validé ; multiplateforme)
 - **Fenêtre** : `github.com/hajimehoshi/ebiten/v2` (Ebitengine ; sans cgo sous Windows et macOS, cgo et X11/GL pour compiler sous Linux)
-- **Ressources embarquées** : tuiles Dungeon Crawl (CC0), police Px437 IBM VGA (CC BY-SA 4.0), musiques et bruitages d'OpenGameArt (CC0, CC-BY, CC-BY-SA ; son par `ebiten/v2/audio`) — provenance dans `internal/affichage/fenetre/*/SOURCES.md`, auteurs à l'écran des crédits
+- **Ressources embarquées** : tuiles Dungeon Crawl (CC0), police Px437 IBM VGA (CC BY-SA 4.0), musiques, bruitages et textures de la vue première personne d'OpenGameArt (CC0, CC-BY, CC-BY-SA ; son par `ebiten/v2/audio`), mains en première personne modélisées et rendues par un script Blender (`fenetre/mains/mains.py`, outil hors build) — provenance dans `internal/affichage/fenetre/*/SOURCES.md`, auteurs à l'écran des crédits
 - Rien d'autre : bibliothèque standard en priorité.
 
 ## IV. Garde-Fous non négociables
 
-1. **Règles tracées, Origine exacte.** Toute règle de jeu s'appuie sur une fiche de `docs/regles/` (formule, adresse ; les règles propres au remaster dans `07-races-classes.md`). En **Origine 1986**, aucun écart sauf **correction de bug** (fiche + `docs/bugs-corriges.md`) ou **option de difficulté** : une partie Origine rejoue l'original graine pour graine, sans un tirage de plus. Les règles **Remaster** (défaut) ne s'ajoutent que par race, classe ou talent, jamais en modifiant le chemin Origine. Aucune option « mode bugs d'origine ».
+1. **Règles tracées, Origine exacte.** Toute règle de jeu s'appuie sur une fiche de `docs/regles/` (formule, adresse ; les règles propres au remaster dans `07-races-classes.md`). En **Origine 1986**, aucun écart sauf **correction de bug** (fiche + `docs/bugs-corriges.md`) ou **option de difficulté** : une partie Origine rejoue l'original graine pour graine, sans un tirage de plus. Les règles **Remaster** (défaut) ne s'ajoutent que par race, classe ou talent, ou par un système du remaster désactivable (usure de l'équipement), décrit dans `07-races-classes.md` et absent du chemin Origine, qu'il ne modifie jamais. Aucune option « mode bugs d'origine ».
 2. **Cœur pur.** `internal/jeu` n'importe ni affichage, ni `os`, ni horloge, ni `math/rand` : tout l'aléa passe par `internal/hasard`, toute entrée par des commandes, toute sortie par l'état et des événements. Une partie = une graine + une suite de commandes.
 3. **Dépendances à sens unique** : affichages → cœur, jamais l'inverse ; le cœur ignore tcell et Ebitengine.
 4. **Aucun texte joueur en dur** dans le code : clés de messages résolues par `internal/langue` (français d'origine, autres langues traduites).
@@ -91,5 +91,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : rediffusions (chaque partie, 20 dernières + 20 favoris, vérifiées en rejouant leurs commandes) et défi du jour (héros et graine tirés de la date, un essai noté).
-- **Focus immédiat** : vue première personne.
+- **Dernier focus** : vue première personne (brume, animations, mains du héros) ; usure de l'équipement du remaster, réparée chez les marchands des niveaux 1, 5 et 10.
+- **Focus immédiat** : retours de jeu sur la vue première personne et l'équilibre de l'usure ; glyphes manquants de la police (Œ).

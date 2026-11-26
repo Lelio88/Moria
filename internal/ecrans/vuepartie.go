@@ -45,6 +45,7 @@ type vuePartie struct {
 	// enregistrée) ; lecture n'est pas nil quand la vue relit une rediffusion.
 	enreg   *rediffusion.Rediffusion
 	lecture *lecture
+	regard  jeu.Direction // sens du regard de la vue première personne (vue3d.go)
 	// Panneau (panneau.go) : journal des messages effacés, début du message après « Faim »
 	// et « Soif », menu d'actions ouvert, monstres dessinés au dernier dessin de la carte.
 	journal      []string
@@ -93,7 +94,11 @@ func (v *vuePartie) toucher(k Touche) {
 		v.repondre(k)
 		return
 	}
+	if v.toucherVue3D(k) {
+		return
+	}
 	if d, ok := v.direction(k); ok {
+		v.regard = d
 		v.jouer(jeu.Deplacer(d))
 		return
 	}
@@ -167,6 +172,9 @@ func (v *vuePartie) agir(action string) {
 
 // direction lit une flèche ou la touche de direction des réglages (2, 4, 6, 8 d'origine).
 func (v *vuePartie) direction(k Touche) (jeu.Direction, bool) {
+	if d, ok := v.directionRelative(k); ok && v.enVue3D() {
+		return d, true
+	}
 	r := v.a.r
 	switch {
 	case k.Speciale == FlecheBas || k.Speciale == Aucune && k.Car == r.Touche("bas"):

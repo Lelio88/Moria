@@ -17,6 +17,9 @@
 //   - Cathodique : filtre « écran cathodique » de la fenêtre, désactivé par défaut ;
 //   - Regles : Remaster (par défaut : races, classes et talents) ou Origine 1986 (le jeu
 //     exact). Chaque règle a ses tables de scores ;
+//   - SansUsure : coupe l'usure de l'équipement du remaster (jeu.Creation.Usure), active
+//     par défaut ; sans effet en Origine 1986, qui n'en a pas. Les scores restent ceux de la
+//     difficulté choisie ;
 //   - VolumeMusique, VolumeBruitages : de 0 (muet) à 100 %, par pas de 20 ; fenêtre
 //     seulement. Toujours écrits (0 est un choix) : un fichier qui ne les a pas encore
 //     garde les volumes par défaut.
@@ -87,6 +90,8 @@ type Reglages struct {
 	Animations string            `json:"animations,omitempty"`
 	Cathodique bool              `json:"cathodique,omitempty"`
 	Regles     string            `json:"regles,omitempty"`
+	// SansUsure coupe l'usure de l'équipement du remaster (active par défaut).
+	SansUsure bool `json:"sans_usure,omitempty"`
 	// Volumes de la fenêtre, en pour cent.
 	VolumeMusique   int `json:"volume_musique"`
 	VolumeBruitages int `json:"volume_bruitages"`

@@ -218,9 +218,17 @@ func (a *Application) reglerDifficulte() error {
 		e.Ecrire(fmt.Sprintf("%s %d  %s", marque(code == a.r.Difficulte), i+1,
 			a.texte(langue.Cle("difficulte."+code))))
 	}
+	usure := len(reglages.Difficultes) + 1
+	e.GotoXY(colReglages+2, 10+len(reglages.Difficultes))
+	e.Ecrire(fmt.Sprintf("  %d  %s : %s", usure, a.texte("reglages.usure"), a.texte(cleOuiNon(!a.r.SansUsure))))
 	a.ecrireLeviers(a.r.DifficulteDeJeu(), -1, 16)
 	a.aideReglages("reglages.aide")
 	i := int(a.touche().Car - '1')
+	if i == usure-1 { // bascule : l'usure de l'équipement du remaster
+		r := a.r
+		r.SansUsure = !r.SansUsure
+		return a.enregistrer(r)
+	}
 	if i < 0 || i >= len(reglages.Difficultes) {
 		return nil
 	}

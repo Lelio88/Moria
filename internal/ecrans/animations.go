@@ -137,8 +137,17 @@ func (v *vuePartie) animer() {
 	if len(anims) == 0 {
 		return
 	}
-	v.lot++
+	v.nouveauLot()
 	v.animations = anims
+}
+
+// nouveauLot numérote un nouveau lot d'animations. La numérotation est celle de toute la
+// séance (Application.lots), pas de la seule partie : la fenêtre ne joue les bruits et les
+// animations que d'un lot plus récent que le dernier reçu, et une nouvelle partie qui
+// repartirait de 1 resterait muette.
+func (v *vuePartie) nouveauLot() {
+	v.a.lots++
+	v.lot = v.a.lots
 }
 
 // traduire : les événements du niveau courant, puis les pertes de PV et la téléportation

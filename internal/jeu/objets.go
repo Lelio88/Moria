@@ -50,6 +50,7 @@ type Objet struct {
 	Malefice  bool // ne s'ôte pas ; pour une amulette : valeur encore inconnue
 	Protege   bool // armure protégée de la rouille
 	Detecte   bool // montré par un parchemin de détection
+	Usure     int  // usure accumulée (usure.go), 0 : neuf
 }
 
 // Glyphe renvoie le symbole de l'objet sur la carte.

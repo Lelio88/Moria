@@ -57,12 +57,14 @@ type Partie struct {
 	cumulXP           float64                   // reste du bonus de l'amulette d'expérience
 	diff              Difficulte                // leviers de difficulté (PreReglageOrigine par défaut)
 	resteXPHumain     int                       // centièmes d'expérience du talent Ambitieux
+	usure             bool                      // l'équipement s'use (usure.go)
+	sansEtat          bool                      // désignation sans l'état d'usure (designerSansEtat)
 }
 
 // NouvellePartie reproduit 0x48B7 : création du héros, niveau 1, placement (0xEED5).
 // La création doit être valide (Creation.Valide).
 func NouvellePartie(g *hasard.Generateur, c Creation) *Partie {
-	p := &Partie{g: g, Joueur: nouveauJoueur(c), diff: c.Difficulte.Bornee()}
+	p := &Partie{g: g, Joueur: nouveauJoueur(c), diff: c.Difficulte.Bornee(), usure: c.Remaster() && c.Usure}
 	p.kitDeDepart()
 	p.entrer(1)
 	p.tirerApparences()
@@ -91,6 +93,7 @@ func (p *Partie) SortieVisible() bool { return p.possedeSilmaril() }
 func (p *Partie) entrer(n int) {
 	if p.etages[n] == nil {
 		e := &Etage{Niveau: GenererNiveau(p.g, n)}
+		p.poserMarchand(e, n)
 		p.etages[n] = e
 		p.genererObjets(e)
 		p.deposerEnAttente(e)
@@ -261,6 +264,8 @@ func (p *Partie) lireCommande(c Commande) bool {
 			cat = CatArme
 		}
 		p.acheter(cat, c.Article)
+	case CmdReparer:
+		p.reparer(c.Article)
 	case CmdEnlever:
 		p.enleverArmure()
 		return true

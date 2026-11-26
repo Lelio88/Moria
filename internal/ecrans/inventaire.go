@@ -235,7 +235,7 @@ func (v *vuePartie) objetsUtilises() (int, []Animation) {
 	}
 	v.evenements = reste
 	if len(objets) > 0 {
-		v.lot++
+		v.nouveauLot()
 	}
 	return v.lot, objets
 }

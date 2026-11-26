@@ -3,6 +3,7 @@ package ecrans
 import (
 	"testing"
 
+	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/reglages"
 )
@@ -31,6 +32,27 @@ func partieAnimee(t *testing.T) *vuePartie {
 		t.Fatalf("le premier dessin n'anime rien : %d animations", n)
 	}
 	return v
+}
+
+// Les lots se suivent d'une partie à l'autre de la séance : la fenêtre ne joue les bruits
+// et les animations que d'un lot plus récent que le dernier entendu.
+func TestAnimations_lots_croissants_d_une_partie_a_l_autre(t *testing.T) {
+	premiere := partieAnimee(t)
+	d, _ := voisinLibre(t, premiere.p)
+	premiere.jouer(jeu.Deplacer(d))
+	premiere.redessiner()
+	dernier := premiere.a.e.Panneau().Lot
+
+	seconde := &vuePartie{a: premiere.a, p: jeu.NouvellePartie(hasard.Nouveau(43),
+		jeu.Creation{Nom: "Boromir", Standard: true}), de: hasard.Nouveau(8)}
+	seconde.p.Evenements()
+	seconde.redessiner()
+	d, _ = voisinLibre(t, seconde.p)
+	seconde.jouer(jeu.Deplacer(d))
+	seconde.redessiner()
+	if lot := seconde.a.e.Panneau().Lot; lot <= dernier {
+		t.Fatalf("premier lot de la seconde partie : %d, après %d : il ne serait pas entendu", lot, dernier)
+	}
 }
 
 func TestAnimations_pas_du_joueur_et_lot(t *testing.T) {

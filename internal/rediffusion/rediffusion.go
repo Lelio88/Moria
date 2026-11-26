@@ -57,6 +57,8 @@ type Heros struct {
 	Regeneration int    `json:"regeneration"`
 	Race         int    `json:"race,omitempty"`
 	Classe       int    `json:"classe,omitempty"`
+	// Usure : l'équipement s'use (absente des rediffusions plus anciennes, qui n'en avaient pas).
+	Usure bool `json:"usure,omitempty"`
 }
 
 // Coup est une commande jouée (jeu.Commande).
@@ -81,7 +83,7 @@ func Nouvelle(graine, graineAffichage uint32, c jeu.Creation, date string) *Redi
 		Heros: Heros{Nom: c.Nom, Standard: c.Standard, Force: c.Force, Dex: c.Dex,
 			Apparitions: c.Difficulte.Apparitions, Degats: c.Difficulte.Degats,
 			Nourriture: c.Difficulte.Nourriture, Regeneration: c.Difficulte.Regeneration,
-			Race: int(c.Race), Classe: int(c.Classe)}}
+			Race: int(c.Race), Classe: int(c.Classe), Usure: c.Usure}}
 }
 
 // Creation renvoie la création du héros.
@@ -90,7 +92,7 @@ func (r *Rediffusion) Creation() jeu.Creation {
 	return jeu.Creation{Nom: h.Nom, Standard: h.Standard, Force: h.Force, Dex: h.Dex,
 		Difficulte: jeu.Difficulte{Apparitions: h.Apparitions, Degats: h.Degats,
 			Nourriture: h.Nourriture, Regeneration: h.Regeneration},
-		Race: jeu.Race(h.Race), Classe: jeu.Classe(h.Classe)}
+		Race: jeu.Race(h.Race), Classe: jeu.Classe(h.Classe), Usure: h.Usure}
 }
 
 // Noter ajoute une commande jouée.

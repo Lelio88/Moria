@@ -393,13 +393,13 @@ func (p *Partie) recalculerCA() {
 	eq := &p.equipement
 	j := &p.Joueur
 	j.CAArmure, j.CAHeaume, j.Cape = 0, 0, 0
-	if a := eq.Armure; a != nil {
+	if a := p.enService(eq.Armure); a != nil {
 		j.CAArmure = caArmure[a.Type] + a.Valeur
 	}
-	if h := eq.Heaume; h != nil {
+	if h := p.enService(eq.Heaume); h != nil {
 		j.CAHeaume = (signe(h.Valeur) + h.Valeur) / 2
 	}
-	if c := eq.Cape; c != nil {
+	if c := p.enService(eq.Cape); c != nil {
 		j.Cape = c.Valeur
 	}
 }

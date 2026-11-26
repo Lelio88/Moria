@@ -29,6 +29,13 @@ const (
 // puis la désignation selon ce que le joueur sait de l'objet.
 func (p *Partie) designer(o *Objet) { p.designerAvec(o, true) }
 
+// designerSansEtat désigne o sans son état d'usure (les messages d'usure le disent déjà).
+func (p *Partie) designerSansEtat(o *Objet) {
+	p.sansEtat = true
+	p.designer(o)
+	p.sansEtat = false
+}
+
 func (p *Partie) designerAvec(o *Objet, pluriel bool) {
 	d := designation{p: p, o: o, pluriel: pluriel && o.Quantite > 1}
 	p.texte("espace")
@@ -110,6 +117,20 @@ func (d designation) plus() {
 	d.p.nombre(-d.o.Valeur)
 }
 
+// etat : « [73 %] » pour un objet entamé, « [hors d'usage] » pour un objet brisé (usure.go).
+func (d designation) etat() {
+	pc, suivi := d.p.Etat(d.o)
+	switch {
+	case !suivi || pc == 100 || d.p.sansEtat:
+	case pc == 0:
+		d.p.texte("objet.hors_usage")
+	default:
+		d.p.texte("objet.etat")
+		d.p.nombre(pc)
+		d.p.texte("objet.etat_fin")
+	}
+}
+
 func (d designation) equipable() {
 	o, p := d.o, d.p
 	if o.Categorie == CatArmure && o.Type >= ArmureGantDex && o.Type <= ArmureGantForce {
@@ -130,6 +151,7 @@ func (d designation) equipable() {
 			d.plus()
 		}
 	}
+	d.etat()
 	if p.equipe(o) {
 		p.msg(msgEnService)
 	}

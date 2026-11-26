@@ -49,6 +49,8 @@ type Panneau struct {
 	Fonds [Lignes][Colonnes]Tuile
 	// Poupee : ce que porte le héros, pour dessiner le joueur sur la carte.
 	Poupee Poupee
+	// Vue3D : la partie se montre en première personne (vue3d.go) ; nil sur la carte.
+	Vue3D *Vue3D
 }
 
 // LigneObjet est un objet du sac ou un emplacement d'équipement.
@@ -147,6 +149,7 @@ func (v *vuePartie) panneau() *Panneau {
 		Menu:   v.menu,
 		Lot:    v.lot, Animations: v.animations,
 		Fonds: v.fonds, Poupee: v.poupee(),
+		Vue3D: v.vue3D(),
 	}
 	v.lumiere(pn)
 	debut := min(v.debutMessage, len(v.message))

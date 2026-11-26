@@ -7,6 +7,11 @@
     Tiles and paper doll: Dungeon Crawl Stone Soup, « 32x32 tiles » (CC0)
     Font: Px437 IBM VGA 8x16, VileR, int10h.org (CC BY-SA 4.0)
 
+  FIRST-PERSON VIEW TEXTURES (some retouched)
+    Old school fps wall textures ........... knekko (CC0)
+    Dungeon tile set ....................... JaggedStone (CC0)
+    Tiny Texture Pack 2 .................... Screaming Brain Studios (CC0)
+
   MUSIC (re-encoded as Ogg Vorbis)
     First Light After the Dungeon .......... brvis (CC-BY 4.0)
     Dungeon 02, Dungeon 03, Dungeon 04 ..... Fantasy Musica (CC-BY-SA 4.0)

@@ -7,6 +7,11 @@
     Tuiles et poupée : Dungeon Crawl Stone Soup, « 32x32 tiles » (CC0)
     Police : Px437 IBM VGA 8x16, VileR, int10h.org (CC BY-SA 4.0)
 
+  TEXTURES DE LA VUE PREMIÈRE PERSONNE (certaines retouchées)
+    Old school fps wall textures ........... knekko (CC0)
+    Dungeon tile set ....................... JaggedStone (CC0)
+    Tiny Texture Pack 2 .................... Screaming Brain Studios (CC0)
+
   MUSIQUES (réencodées en Ogg Vorbis)
     First Light After the Dungeon .......... brvis (CC-BY 4.0)
     Dungeon 02, Dungeon 03, Dungeon 04 ..... Fantasy Musica (CC-BY-SA 4.0)

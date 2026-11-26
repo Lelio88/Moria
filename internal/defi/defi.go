@@ -61,5 +61,6 @@ func Du(t time.Time) Defi {
 
 // Creation renvoie le héros imposé du défi, au nom du joueur.
 func (d Defi) Creation(nom string) jeu.Creation {
-	return jeu.Creation{Nom: nom, Standard: true, Difficulte: jeu.PreReglageOrigine, Race: d.Race, Classe: d.Classe}
+	return jeu.Creation{Nom: nom, Standard: true, Difficulte: jeu.PreReglageOrigine, Race: d.Race, Classe: d.Classe,
+		Usure: true}
 }

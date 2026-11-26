@@ -67,6 +67,24 @@ func TestReglages_difficulte_et_sa_table(t *testing.T) {
 	}
 }
 
+func TestReglages_usure_de_l_equipement(t *testing.T) {
+	dir := t.TempDir()
+	// réglages, difficulté, 5 (usure : non), retour ; puis de nouveau, pour la réactiver
+	c := lancerAvecReglages(t, dir, "fr", touches("R25xF"))
+	if !c.vu("5  Usure de l'équipement : oui") {
+		t.Fatal("la bascule de l'usure n'est pas affichée")
+	}
+	if r := reglages.Charger(filepath.Join(dir, "r.json")); !r.SansUsure {
+		t.Fatalf("usure coupée non enregistrée : %+v", r)
+	}
+	if c := lancerAvecReglages(t, dir, "fr", touches("R25xF")); !c.vu("5  Usure de l'équipement : non") {
+		t.Fatal("l'usure coupée n'est pas affichée")
+	}
+	if r := reglages.Charger(filepath.Join(dir, "r.json")); r.SansUsure {
+		t.Fatal("l'usure se réactive")
+	}
+}
+
 func TestReglages_difficulte_personnalisee(t *testing.T) {
 	dir := t.TempDir()
 	// réglages, difficulté, Personnalisée ; levier 2, +, + ; levier 4, - ; retour, retour, fin

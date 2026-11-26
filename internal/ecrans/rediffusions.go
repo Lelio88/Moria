@@ -235,6 +235,9 @@ func (v *vuePartie) relire(cmds []jeu.Commande) {
 			return
 		}
 		if v.attendre() {
+			if cmds[i].Type == jeu.CmdDeplacer {
+				v.regard = cmds[i].Direction // la vue première personne suit les pas relus
+			}
 			v.jouer(cmds[i])
 			i++
 		}

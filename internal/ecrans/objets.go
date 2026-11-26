@@ -111,6 +111,46 @@ func (v *vuePartie) listeFiltree(cat jeu.Categorie) {
 	e.ClrScr()
 }
 
+// reparer : la liste des objets usés que le marchand remet à neuf (usure du remaster) ; 2 et 8
+// (ou les flèches) déplacent le choix, Entrée répare, Échap sort.
+func (v *vuePartie) reparer() {
+	e := v.a.e
+	choix := 0
+	for !v.a.quitter {
+		reparations := v.p.Reparations()
+		e.ClrScr()
+		e.GotoXY(1, 1)
+		e.Ecrire(v.a.texte("etat.or") + fmt.Sprint(v.p.Joueur.Or))
+		if len(reparations) == 0 {
+			e.GotoXY(5, 3)
+			e.Ecrire(v.a.texte("magasin.rien_a_reparer"))
+			e.GotoXY(65, Lignes)
+			v.a.encore()
+			return
+		}
+		choix = min(choix, len(reparations)-1)
+		for i, r := range reparations {
+			e.GotoXY(5, 3+i)
+			marque := "  "
+			if i == choix {
+				marque = "► "
+			}
+			e.Ecrire(fmt.Sprintf("%s%-60s%6d%s", marque, strings.TrimSpace(v.designation(r.Objet)), r.Prix, v.a.texte("magasin.po")))
+		}
+		k := v.a.touche()
+		switch {
+		case k.Car == '8' || k.Speciale == FlecheHaut:
+			choix = max(choix-1, 0)
+		case k.Car == '2' || k.Speciale == FlecheBas:
+			choix++
+		case k.Speciale == Entree:
+			v.jouer(jeu.Commande{Type: jeu.CmdReparer, Article: choix})
+		case k.Speciale == Echap || k.Car == ' ':
+			return
+		}
+	}
+}
+
 // magasin reproduit l'échoppe 0x9554 : « 1   armure » / « 2   arme », puis la liste des
 // articles ; 2 et 8 (ou les flèches) déplacent le choix, Entrée achète, Échap sort.
 func (v *vuePartie) magasin() {
@@ -120,12 +160,22 @@ func (v *vuePartie) magasin() {
 	e.Ecrire(v.a.texte("magasin.armure"))
 	e.GotoXY(30, 12)
 	e.Ecrire(v.a.texte("magasin.arme"))
+	if v.p.Usure() {
+		e.GotoXY(30, 14)
+		e.Ecrire(v.a.texte("magasin.reparer"))
+	}
 	k := v.a.touche()
 	cat, lettre := jeu.CatArmure, '1'
 	switch k.Car {
 	case '1':
 	case '2':
 		cat, lettre = jeu.CatArme, '2'
+	case '3':
+		if v.p.Usure() {
+			v.reparer()
+		}
+		e.ClrScr()
+		return
 	default:
 		e.ClrScr()
 		return

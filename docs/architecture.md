@@ -114,6 +114,7 @@ jeu d'origine.
 | Réglage | Où | Effet |
 |---|---|---|
 | Langue | menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N (`touche.oui`, `touche.non` : Y/N en anglais), les lettres du menu d'accueil (`touche.menu.*` : E S J F R, en anglais E S P Q O) et le pluriel des nombres (`pluriel.zero` : « 0 pièce », « 0 gold pieces ») suivent la langue. |
+| Usure de l'équipement | menu `R` → 2 → 5 | Remaster seulement : l'équipement s'use et se répare chez le marchand (`docs/regles/07-races-classes.md` §5) ; active par défaut (`Reglages.SansUsure` la coupe). Gardée par la création du héros (`jeu.Creation.Usure`) et ses rediffusions ; les scores restent ceux de la difficulté choisie. |
 | Difficulté | menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
 | Affichage | menu `R` → 4 ; options `--fenetre`, `--terminal` | fenêtre Ebitengine (par défaut) ou terminal ; pris en compte au lancement suivant (les options priment sur le réglage). |
 | Détails | menu `R` → 5 | panneau de la fenêtre seulement : jauges de nourriture et d'eau, effets actifs, noms des monstres en vue (panneau et bulles). Désactivé par défaut : l'original ne donne pas ces informations. Le terminal l'ignore. |
@@ -193,6 +194,35 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
     mort, victoire) : trois paliers de niveaux qui s'assombrissent, puis le repaire de
     Morgoth ; fondu d'une liste à l'autre ; un fond sonore en boucle sous la musique des
     niveaux. Le terminal est muet.
+- **Vue première personne** (`Tab` en partie, fenêtre seulement ; `ecrans/vue3d.go` pour les
+  touches, `fenetre/vue3d.go` pour le rendu, `decors.go` pour les textures, `anim3d.go` pour les
+  animations, `mains3d.go` pour les mains) :
+  - lancer de rayons sur le processeur (368 × 184, agrandi quatre fois), à gauche de la zone
+    de la carte ; à droite, la carte réduite (joueur en blanc, regard en jaune) et le rappel
+    des touches (`Panneau.Vue3D`) ;
+  - la scène vient des tuiles de l'écran : on ne voit que ce que la carte montrerait. Une case
+    jamais vue n'est ni mur ni sol connu : sol et plafond s'y prolongent dans une brume qui
+    s'épaissit à chaque case traversée (rien n'y trahit la forme des lieux). Murs de deux cases de haut, yeux près du sol, sol à 2 × 2
+    dalles par case, escalier, eau, magasin, trappe et piège posés au sol, monstres et objets
+    debout ;
+  - le regard est un état de l'affichage : `↑` avance, `↓` recule, `←` `→` tournent sans
+    commande ; la partie ne reçoit que des pas absolus, d'où des rediffusions inchangées ;
+  - quatre décors selon la profondeur (`decors/`, provenance dans `SOURCES.md`), chacun
+    avec ses variantes choisies par hachage de la case (aucun tirage) : près de la moitié
+    des cases, des plaques de 3 × 3, rotation du sol et du plafond, miroir des murs ; lueur
+    rouge chez Morgoth. La caméra glisse d'une case à l'autre en neuf images ;
+  - le lot d'animations de la carte est rejoué dans la vue : monstres qui glissent, pâlissent
+    ou s'illuminent sous les coups, projectiles et sorts qui filent, débris, chiffres au-dessus
+    des monstres (au milieu de l'écran pour ce qui vise le joueur), éclair de téléportation
+    et de souffle ; tremblement, bords rouges et fondu au noir restent ceux de la carte ;
+  - les mains du héros par-dessus : l'arme portée à droite, la torche à gauche, modèles 3D
+    rendus en pixel art par Blender (`fenetre/mains/`, script `mains.py`, une image par arme
+    de la poupée, aux couleurs de sa pièce). Peau et manche y sont grises, teintées d'après
+    une image de zones : peau selon la race ou les gantelets, manche selon l'armure. Le bras
+    se déplace, le poing et l'arme tournent autour du poing. Elles balancent pendant un pas,
+    frappent, tressaillent, lancent ; la droite descend et remonte quand on manie une arme,
+    la gauche montre tout autre objet utilisé ; les réglages d'animation s'y appliquent comme
+    sur la carte.
 - **Fermeture** : fermer la fenêtre rend Fermeture aux écrans, qui finissent proprement.
 
 ## Stratégie de test

@@ -41,9 +41,9 @@ const (
 func (p *Partie) attaquer(m *Monstre) {
 	j := &p.Joueur
 	eq := &p.equipement
-	ench, typeArme := 0, 0 // correction de regles/02 B4 : à mains nues, ni enchantement ni type
-	if eq.Arme != nil {
-		ench, typeArme = eq.Arme.Valeur, eq.Arme.Type
+	ench, typeArme := 0, 0                         // correction de regles/02 B4 : à mains nues, ni enchantement ni type
+	if arme := p.enService(eq.Arme); arme != nil { // brisée, l'arme frappe comme le poing
+		ench, typeArme = arme.Valeur, arme.Type
 	}
 	t := p.g.Intn(p.dexteriteDeCombat()) + j.NiveauXP + ench - m.Niveau - m.Defense + 1
 	if typeArme == armeEpeeElfique || typeArme == armeDagueElfique {
@@ -60,6 +60,7 @@ func (p *Partie) attaquer(m *Monstre) {
 	}
 	m.Endormi = false
 	p.demasquer(m)
+	p.user(eq.Arme, 1)
 	if j.A(EffetAveugle) {
 		p.msg(msgTapezAveugle)
 	} else {
@@ -92,7 +93,7 @@ func (p *Partie) attaquer(m *Monstre) {
 // moins de 1 (une dextérité négative donnait un toucher presque sûr).
 func (p *Partie) dexteriteDeCombat() int {
 	d := max(p.Joueur.Dex, 1)
-	if g := p.equipement.Gantelets; g != nil {
+	if g := p.enService(p.equipement.Gantelets); g != nil {
 		switch g.Type {
 		case ArmureGantDex:
 			d += 2
@@ -106,12 +107,16 @@ func (p *Partie) dexteriteDeCombat() int {
 func (p *Partie) degatsDuJoueur() int {
 	j := &p.Joueur
 	f := min(j.Force, forceMaxDegats)
-	if g := p.equipement.Gantelets; g != nil && g.Type == ArmureGantForce {
+	if g := p.enService(p.equipement.Gantelets); g != nil && g.Type == ArmureGantForce {
 		f += 2
 	}
+	classe := j.ClasseArme
+	if p.HorsDUsage(p.equipement.Arme) {
+		classe = 0
+	}
 	d := 0
-	if j.ClasseArme >= 0 {
-		d = p.g.Intn(j.NiveauXP*f/10+j.ClasseArme+1) + 1
+	if classe >= 0 {
+		d = p.g.Intn(j.NiveauXP*f/10+classe+1) + 1
 	}
 	d += p.sommeAnneaux(anneauDegats)
 	if p.estClasse(ClasseGuerrier) {
@@ -275,6 +280,7 @@ func (p *Partie) attaqueDuMonstre(m *Monstre) {
 	}
 	pertes := p.diff.degats(d)
 	j.PV -= pertes
+	p.userArmures()
 	p.evenement(Evenement{Type: EvTouche, De: m.Position, Valeur: pertes, Monstre: true, Apparence: m.Apparence})
 	if j.PV < 1 {
 		p.mourirSousLesCoups(m)
@@ -602,6 +608,7 @@ func (p *Partie) rouiller() {
 	j.CAArmure--
 	a.Valeur--
 	p.msg(msgRouille)
+	p.user(a, usureRouille)
 }
 
 // invoquer reproduit 0x7923. Correction de regles/04 B4 et regles/01 B6 : seul le monstre

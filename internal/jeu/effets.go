@@ -358,9 +358,10 @@ func (p *Partie) lancer(o *Objet, d Direction) {
 }
 
 func (p *Partie) degatsLances(o *Objet) int {
-	arc := p.equipement.Arme
+	arc := p.enService(p.equipement.Arme)
 	switch {
 	case o.EstFleche() && arc != nil && arc.Type == ArmeArc:
+		p.user(arc, 1)
 		return 6 + p.g.Intn(7) + o.Valeur + arc.Valeur
 	case o.Categorie == CatArme:
 		return degatsLances[o.Type]

@@ -154,6 +154,12 @@ func TestCreation_repartition_invalide_redemandee(t *testing.T) {
 	k = append(k, touches("15", Entree)...)
 	k = append(k, touches("15", Entree)...)
 	c := lancer(t, filepath.Join(t.TempDir(), "s.json"), k)
+	if !c.vu("L'intelligence reçoit les points restants.") {
+		t.Fatal("rien ne dit que l'intelligence ne se saisit pas")
+	}
+	if !c.vu("intelligence  : 4") {
+		t.Fatal("l'intelligence reçue (44 - 30 - 10) n'est pas montrée")
+	}
 	if !c.vu("Chaque caractéristique doit être entre 3 et 18.") {
 		t.Fatal("répartition invalide acceptée")
 	}

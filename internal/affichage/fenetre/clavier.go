@@ -31,6 +31,7 @@ var specialesSurveillees = []struct {
 	{ebiten.KeyNumpadEnter, ecrans.Entree, false},
 	{ebiten.KeyBackspace, ecrans.Effacement, true},
 	{ebiten.KeyEscape, ecrans.Echap, false},
+	{ebiten.KeyTab, ecrans.Tabulation, false},
 }
 
 // saisie : ce que le clavier a produit pendant une image, déjà lu d'Ebitengine.

@@ -131,8 +131,12 @@ func Lancer(titre string, executer func(ecrans.Console) error) error {
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowSize(tailleInitiale())
+	r3d, err := nouveauRendeur3D()
+	if err != nil {
+		return err
+	}
 	errJeu := ebiten.RunGame(&jeuEbiten{f: f, r: r, crt: crt, lumiere: nouveauxCalquesLumiere(),
-		rougeur: imageRougeur(), son: nouvelleSonorisation()})
+		rougeur: imageRougeur(), son: nouvelleSonorisation(), v3d: etat3D{rendeur: r3d}})
 	f.fermerFenetre()
 	<-f.finie // les écrans finissent toujours : Touche rend Fermeture désormais
 	if errJeu != nil && !errors.Is(errJeu, ebiten.Termination) {
@@ -183,6 +187,8 @@ type jeuEbiten struct {
 	crt     *ebiten.Shader
 	// son : musique et bruitages (audio.go) ; nil dans les tests, sans carte son.
 	son *sonorisation
+	// v3d : la vue première personne (vue3d_fenetre.go).
+	v3d etat3D
 }
 
 // Update lit le clavier et transmet les touches ; il arrête la boucle quand les écrans ont
@@ -315,6 +321,7 @@ func (j *jeuEbiten) nouvelEcran() {
 		j.son.entendre(pn.Lot, pn.Animations, pn.Poupee, j.vue.rendu.VolumeBruitages)
 	}
 	j.lumiere.remplir(eclairer(pn))
+	j.v3d.suivre(&j.vue, j.image)
 	if pn.Lot != j.scene.lot {
 		pp := pn.Poupee
 		j.scene = scene{lot: pn.Lot, debut: j.image, anims: pn.Animations, niveau: j.vue.rendu.Animations,
@@ -331,11 +338,22 @@ func (j *jeuEbiten) composer(dst *ebiten.Image) {
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Translate(float64(c.decalage.x), float64(c.decalage.y))
 	dst.DrawImage(j.canevas, op)
-	if j.vue.panneau != nil {
+	if pn := j.vue.panneau; pn != nil && pn.Vue3D != nil {
+		j.r.dessiner(dst, []ordre{{genre: ordreRect, x: 0, y: cote, l: largeurCanevas, h: lignesCarte * cote,
+			teinte: teinteNoir}})
+		var sc *scene
+		if !j.scene.finie(j.image) {
+			sc = &j.scene
+		}
+		j.r.dessiner(dst, j.v3d.dessiner(dst, j.image, c.decalage, sc, j.vue.rendu.Animations))
+		j.r.dessiner(dst, ordresAide(pn))
+	} else if pn != nil {
 		j.r.dessiner(dst, decaler(c.masques, c.decalage))
 		j.r.dessiner(dst, decaler(c.sprites, c.decalage))
 		j.lumiere.dessiner(dst, c.decalage, flamme(j.image, j.vue.rendu.Animations == ecrans.AnimationsCompletes))
 		j.r.dessiner(dst, decaler(c.effets, c.decalage))
+	}
+	if j.vue.panneau != nil {
 		if c.noir > 0 {
 			j.r.dessiner(dst, []ordre{{genre: ordreRect, x: 0, y: (premiereLigneCarte - 1) * cote,
 				l: largeurCanevas, h: lignesCarte * cote, teinte: teinteNoir, voile: float32(1 - c.noir)}})

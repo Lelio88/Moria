@@ -1,4 +1,4 @@
-# 07 — Races, classes et talents (règles du remaster)
+# 07 — Races, classes, talents et usure (règles du remaster)
 
 Le jeu d'origine n'a ni race ni classe : ce sont des règles **propres au remaster**, actives
 avec le réglage « Règles : Remaster » (par défaut). Le réglage « Règles : Origine 1986 »
@@ -39,7 +39,50 @@ Chaque règle a ses tables : `scores.json` (Origine, difficulté normale) et ses
 difficulté, `scores-remaster.json`, `scores-remaster-facile.json`… Une entrée Remaster garde
 la race et la classe ; la ligne de la table les affiche (« Nain Guerrier »).
 
-## 5. À équilibrer en jeu
+## 5. Usure de l'équipement
+
+Règle du remaster, active par défaut, coupée par le réglage « Usure de l'équipement » (menu
+des difficultés) ; absente des règles Origine 1986. Code : `internal/jeu/usure.go`.
+
+- **Ce qui use** : chaque coup porté qui touche use l'arme en main de 1 ; chaque flèche tirée
+  à l'arc qui touche use l'arc de 1 ; chaque coup reçu use de 1 chaque pièce d'armure portée
+  (armure, heaume, gantelets, cape) ; la rouille d'origine (regles/03 §4.5) ajoute 20
+  d'usure à l'armure qu'elle ronge. Les flèches ne s'usent pas. Aucun tirage au hasard.
+- **Durabilité** (en coups), allongée de 15 % par point d'enchantement positif :
+
+  | Armes | | Armures | |
+  |---|---|---|---|
+  | poignard, dague | 120 | cuir | 120 |
+  | lance | 130 | cuir renforcé | 160 |
+  | sabre | 140 | cotte de mailles | 200 |
+  | cimeterre, épée | 150 | fer | 230 |
+  | massue, hache | 170 | acier | 260 |
+  | épée à deux mains | 180 | mithril | 400 |
+  | arc | 200 | heaume, gantelets | 150 |
+  | épées de glace et vampirique | 210 | cape | 120 |
+  | dague elfique | 230 | | |
+  | épée elfique | 260 | | |
+
+- **État** : la désignation de l'objet entamé porte ce qui reste, « [73 %] » (arrondi au
+  pour cent supérieur), et « [hors d'usage] » à zéro. Un message prévient quand l'objet passe
+  sous 20 % (« Attention : … va bientôt lâcher. ») et quand il lâche (« Hélas ! … est hors
+  d'usage. »).
+- **Hors d'usage** : l'objet reste au sac et en main ou sur le dos, mais ne sert plus : une
+  arme brisée frappe comme le poing (ni enchantement, ni type, ni classe d'arme), un arc brisé
+  ne donne plus son bonus aux flèches, une armure, un heaume ou une cape brisés ne comptent
+  plus dans la CA, des gantelets brisés n'agissent plus.
+- **Réparation** : chez le marchand (choix 3), sans coûter de tour, contre la part usée de la
+  moitié du prix neuf (au moins 1 po ; prix de référence 5000 po pour une arme et 800 pour
+  une armure que le marchand ne vend pas). Seuls les objets que le joueur peut payer sont
+  proposés.
+- **Marchands** : avec l'usure, un marchand s'ajoute aux niveaux 5 et 10, posé sur une case
+  libre après tout le décor du niveau.
+- **Rediffusions** : la création du héros garde le réglage (`Heros.Usure`) ; une rediffusion
+  plus ancienne, sans ce champ, se rejoue sans usure, comme elle a été jouée. Le défi du jour
+  se joue avec l'usure.
+
+## 6. À équilibrer en jeu
 
 Les chiffres sont des constantes de `races.go` (`bonusVueElfe`, `pourcentXPHumain`,
-`bonusTirRodeur`, `economieMage`, `distanceDiscretion`…) : à ajuster après des parties.
+`bonusTirRodeur`, `economieMage`, `distanceDiscretion`…) et de `usure.go` (durabilités,
+`usureRouille`, `gainEnchantement`, `diviseurReparer`) : à ajuster après des parties.
