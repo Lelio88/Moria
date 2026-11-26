@@ -18,8 +18,9 @@ const (
 	colTouches2      = 42
 )
 
-// reglages affiche le menu des réglages du remaster : langue, difficulté, touches. Chaque
-// choix est enregistré tout de suite et s'applique aussitôt.
+// reglages affiche le menu des réglages du remaster : langue, difficulté, touches,
+// affichage. Chaque choix est enregistré tout de suite ; il s'applique aussitôt, sauf
+// l'affichage, choisi au lancement du programme.
 func (a *Application) reglages() error {
 	for !a.quitter {
 		e := a.e
@@ -33,6 +34,7 @@ func (a *Application) reglages() error {
 			{a.texte("reglages.langue"), a.texte("langue.nom")},
 			{a.texte("reglages.difficulte"), a.texte(langue.Cle("difficulte." + a.r.Difficulte))},
 			{a.texte("reglages.touches"), touches},
+			{a.texte("reglages.affichage"), a.texte(langue.Cle("affichage." + a.r.Affichage))},
 		}
 		for i, l := range lignes {
 			e.GotoXY(colReglages, 8+2*i)
@@ -47,6 +49,8 @@ func (a *Application) reglages() error {
 			err = a.reglerDifficulte()
 		case '3':
 			err = a.reglerTouches()
+		case '4':
+			err = a.reglerAffichage()
 		default:
 			return nil
 		}
@@ -108,6 +112,34 @@ func (a *Application) reglerLangue() error {
 	r := a.r
 	r.Langue = langue.Langues[i]
 	return a.enregistrer(r)
+}
+
+// reglerAffichage choisit l'affichage du prochain lancement (cmd/moria le lit au démarrage).
+func (a *Application) reglerAffichage() error {
+	e := a.e
+	e.ClrScr()
+	a.titreReglages()
+	e.GotoXY(colReglages, 8)
+	e.Ecrire(a.texte("reglages.affichage"))
+	for i, code := range reglages.Affichages {
+		e.GotoXY(colReglages+2, 10+i)
+		e.Ecrire(fmt.Sprintf("%s %d  %s", marque(code == a.r.Affichage), i+1,
+			a.texte(langue.Cle("affichage."+code))))
+	}
+	a.aideReglages("reglages.aide")
+	i := int(a.touche().Car - '1')
+	if i < 0 || i >= len(reglages.Affichages) {
+		return nil
+	}
+	r := a.r
+	r.Affichage = reglages.Affichages[i]
+	if err := a.enregistrer(r); err != nil {
+		return err
+	}
+	a.aideReglages("reglages.affichage_prochain")
+	e.GotoXY(65, Lignes)
+	a.encore()
+	return nil
 }
 
 func (a *Application) reglerDifficulte() error {

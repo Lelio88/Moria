@@ -62,13 +62,14 @@ Cette discipline permet à `/claude-md` et aux futurs contributeurs de reconstru
 ## VI. Commandes de Développement
 
 ```bash
-go build -o moria.exe ./cmd/moria          # exécutable (non versionné)
+go build -o moria.exe ./cmd/moria          # exécutable (non versionné) ; fenêtre par défaut, --terminal pour le texte
 gofmt -l . && go vet ./...                 # format + analyse
 go test -race -cover ./...                 # tests (graine fixe ; propriétés réduites sous -race)
 go test -count=1 -run faisables ./internal/jeu   # faisabilité complète : 10 000 graines × 15 niveaux
 go run ./cmd/extraire                       # régénère textes et tables depuis legacy/MORIA4.DON
 cd _outils/desasm && go run annote.go ../../legacy/MORIA4.COM ../../legacy/MORIA4.DON .   # désassemblage commenté (local)
 pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop                 # banc DOSBox-X (local)
+pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|stop       # moria.exe en fenêtre, bureau caché (local)
 ```
 
 ## VII. Maintenance documentaire
@@ -87,5 +88,5 @@ pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop      
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : réglages du remaster complets : difficulté (préréglages et personnalisée, une table de scores par difficulté), remappage des touches, traduction anglaise complète (manuel compris).
-- **Focus immédiat** : jouer la V1 pour repérer les écarts restants avec l'original ; puis l'affichage Ebitengine.
+- **Dernier focus** : affichage en fenêtre (Ebitengine) : écrans communs extraits dans `internal/ecrans`, carte en tuiles Dungeon Crawl, police VGA, réglage Affichage (fenêtre par défaut).
+- **Focus immédiat** : jouer la V1 en fenêtre pour repérer les écarts restants avec l'original et juger le rendu (tuiles, taille de fenêtre).

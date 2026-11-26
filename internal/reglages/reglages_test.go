@@ -115,3 +115,29 @@ func TestTouches(t *testing.T) {
 		t.Fatalf("retour à l'origine : %v", n.Touches)
 	}
 }
+
+func TestAffichage(t *testing.T) {
+	tests := []struct {
+		name string
+		brut string
+		want string
+	}{
+		{name: "absent_donne_la_fenetre", brut: `{"langue":"fr"}`, want: AffichageFenetre},
+		{name: "terminal_garde", brut: `{"langue":"fr","affichage":"terminal"}`, want: AffichageTerminal},
+		{name: "inconnu_donne_la_fenetre", brut: `{"langue":"fr","affichage":"teletype"}`, want: AffichageFenetre},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			chemin := filepath.Join(t.TempDir(), "reglages.json")
+			if err := os.WriteFile(chemin, []byte(tt.brut), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if got := Charger(chemin).Affichage; got != tt.want {
+				t.Errorf("affichage = %q, attendu %q", got, tt.want)
+			}
+		})
+	}
+	if ParDefaut().Affichage != AffichageFenetre {
+		t.Error("par défaut, le jeu s'ouvre en fenêtre")
+	}
+}

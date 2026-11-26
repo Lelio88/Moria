@@ -1,13 +1,14 @@
 // Package reglages garde les préférences du joueur entre deux parties, dans un fichier JSON
 // du dossier de configuration de l'utilisateur (os.UserConfigDir()/moria/reglages.json).
 //
-// Trois réglages :
+// Quatre réglages :
 //   - Langue : catalogue de internal/langue ;
 //   - Difficulte : un préréglage (Origine, Facile, Difficile) ou Personnalisé, dont les
 //     leviers sont gardés dans Perso. Les leviers sont des paramètres du cœur
 //     (jeu.Difficulte) : aucune règle n'est réécrite ;
 //   - Touches : touche de chaque commande de partie (Actions), seules les touches changées
-//     sont écrites.
+//     sont écrites ;
+//   - Affichage : fenêtre (par défaut) ou terminal, lu au lancement par cmd/moria.
 //
 // Un fichier absent, illisible ou incohérent donne les réglages par défaut pour ce qu'il
 // a de faux, qui reproduisent le jeu d'origine (préréglage Origine, touches d'origine).
@@ -39,17 +40,28 @@ const (
 // Difficultes : codes des difficultés, dans l'ordre du menu.
 var Difficultes = []string{DifficulteOrigine, DifficulteFacile, DifficulteDifficile, DifficultePerso}
 
+// Codes des affichages, dans l'ordre du menu.
+const (
+	AffichageFenetre  = "fenetre"
+	AffichageTerminal = "terminal"
+)
+
+// Affichages : codes des affichages, dans l'ordre du menu.
+var Affichages = []string{AffichageFenetre, AffichageTerminal}
+
 // Reglages sont les préférences du joueur.
 type Reglages struct {
 	Langue     string            `json:"langue"`
 	Difficulte string            `json:"difficulte,omitempty"`
 	Perso      jeu.Difficulte    `json:"perso,omitempty"`
 	Touches    map[string]string `json:"touches,omitempty"` // action → touche, si changée
+	Affichage  string            `json:"affichage,omitempty"`
 }
 
 // ParDefaut renvoie les réglages du jeu d'origine.
 func ParDefaut() Reglages {
-	return Reglages{Langue: "fr", Difficulte: DifficulteOrigine, Perso: jeu.PreReglageOrigine}
+	return Reglages{Langue: "fr", Difficulte: DifficulteOrigine, Perso: jeu.PreReglageOrigine,
+		Affichage: AffichageFenetre}
 }
 
 // Charger lit les réglages ; à défaut de fichier lisible, les réglages par défaut.
@@ -67,16 +79,19 @@ func Charger(chemin string) Reglages {
 
 // normalises corrige ce qu'un fichier écrit à la main pourrait avoir d'incohérent.
 func (r Reglages) normalises() Reglages {
-	if !connue(r.Difficulte) {
+	if !connue(r.Difficulte, Difficultes) {
 		r.Difficulte = DifficulteOrigine
+	}
+	if !connue(r.Affichage, Affichages) {
+		r.Affichage = AffichageFenetre
 	}
 	r.Perso = r.Perso.Bornee()
 	r.Touches = r.touchesValides()
 	return r
 }
 
-func connue(code string) bool {
-	for _, d := range Difficultes {
+func connue(code string, codes []string) bool {
+	for _, d := range codes {
 		if d == code {
 			return true
 		}

@@ -156,3 +156,27 @@ func TestAnglais_manuel_et_articles(t *testing.T) {
 		}
 	}
 }
+
+func TestReglages_affichage_pour_le_prochain_lancement(t *testing.T) {
+	cat, err := langue.Charger("fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	cheminReglages := filepath.Join(dir, "r.json")
+	c := &consoleDeTest{touches: touches("R42 xF")}
+	app := NouvelleApplication(c, cat, filepath.Join(dir, "s.json"), func() uint32 { return 1 })
+	app.AvecReglages(cheminReglages)
+	if err := app.Lancer(); err != nil {
+		t.Fatal(err)
+	}
+	if !c.vu("4   Affichage     : Fenêtre") || !c.vu("2  Terminal") {
+		t.Fatal("le menu montre l'affichage et ses choix")
+	}
+	if !c.vu("Pris en compte au prochain lancement.") || !c.vu("4   Affichage     : Terminal") {
+		t.Fatal("le choix est annoncé pour le prochain lancement, puis affiché")
+	}
+	if got := reglages.Charger(cheminReglages).Affichage; got != reglages.AffichageTerminal {
+		t.Errorf("affichage enregistré = %q", got)
+	}
+}
