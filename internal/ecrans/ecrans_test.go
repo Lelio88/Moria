@@ -11,8 +11,9 @@ import (
 
 // consoleDeTest rejoue des touches et garde les écrans montrés.
 type consoleDeTest struct {
-	touches []Touche
-	ecrans  []string
+	touches     []Touche
+	ecrans      []string
+	vusPanneaux []*Panneau // panneau de chaque écran montré (nil hors partie)
 }
 
 func (c *consoleDeTest) Montrer(e *Ecran) {
@@ -22,6 +23,7 @@ func (c *consoleDeTest) Montrer(e *Ecran) {
 		b.WriteByte('\n')
 	}
 	c.ecrans = append(c.ecrans, b.String())
+	c.vusPanneaux = append(c.vusPanneaux, e.Panneau())
 }
 
 func (c *consoleDeTest) Touche() Touche {

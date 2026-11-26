@@ -1,14 +1,17 @@
 // Package reglages garde les préférences du joueur entre deux parties, dans un fichier JSON
 // du dossier de configuration de l'utilisateur (os.UserConfigDir()/moria/reglages.json).
 //
-// Quatre réglages :
+// Cinq réglages :
 //   - Langue : catalogue de internal/langue ;
 //   - Difficulte : un préréglage (Origine, Facile, Difficile) ou Personnalisé, dont les
 //     leviers sont gardés dans Perso. Les leviers sont des paramètres du cœur
 //     (jeu.Difficulte) : aucune règle n'est réécrite ;
 //   - Touches : touche de chaque commande de partie (Actions), seules les touches changées
 //     sont écrites ;
-//   - Affichage : fenêtre (par défaut) ou terminal, lu au lancement par cmd/moria.
+//   - Affichage : fenêtre (par défaut) ou terminal, lu au lancement par cmd/moria ;
+//   - Details : infos détaillées du panneau de la fenêtre (jauges de nourriture et d'eau,
+//     effets actifs, noms des monstres en vue). Désactivé par défaut : l'original ne
+//     donne pas ces informations ; le terminal l'ignore.
 //
 // Un fichier absent, illisible ou incohérent donne les réglages par défaut pour ce qu'il
 // a de faux, qui reproduisent le jeu d'origine (préréglage Origine, touches d'origine).
@@ -56,6 +59,7 @@ type Reglages struct {
 	Perso      jeu.Difficulte    `json:"perso,omitempty"`
 	Touches    map[string]string `json:"touches,omitempty"` // action → touche, si changée
 	Affichage  string            `json:"affichage,omitempty"`
+	Details    bool              `json:"details,omitempty"`
 }
 
 // ParDefaut renvoie les réglages du jeu d'origine.

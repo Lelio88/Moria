@@ -67,7 +67,7 @@ func (a *Application) oui(k Touche) bool { return a.estLettre(k, "touche.oui") }
 
 func (a *Application) estLettre(k Touche, cle langue.Cle) bool {
 	l := []rune(a.texte(cle))
-	return len(l) == 1 && unicode.ToLower(k.Car) == l[0]
+	return k.Speciale == Aucune && len(l) == 1 && unicode.ToLower(k.Car) == l[0]
 }
 
 // NouvelleApplication prépare le programme. graine fournit la graine de chaque partie
@@ -170,7 +170,7 @@ func (a *Application) lireLigne(max int, accepte func(rune) bool) string {
 			return string(s)
 		case k.Speciale == Effacement && len(s) > 0:
 			s = s[:len(s)-1]
-		case k.Car >= ' ' && len(s) < max && accepte(k.Car):
+		case k.Speciale == Aucune && k.Car >= ' ' && len(s) < max && accepte(k.Car):
 			s = append(s, k.Car)
 		}
 	}

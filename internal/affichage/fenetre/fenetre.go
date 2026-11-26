@@ -12,7 +12,12 @@
 //   - La mise en page (plan.go) et la traduction du clavier (clavier.go) sont des fonctions
 //     pures, testées sans carte graphique ; seul Draw parle à Ebitengine.
 //   - L'image se dessine sur un canevas de taille fixe qu'Ebitengine met à l'échelle de la
-//     fenêtre sans la déformer ; elle n'est recalculée que quand l'écran change.
+//     fenêtre sans la déformer ; elle n'est recalculée que quand l'écran change (ou le
+//     défilement du journal, ou la place du menu). La bulle de survol et la zone survolée
+//     se dessinent par-dessus, à chaque image.
+//   - La souris ne joue jamais elle-même : un clic devient une touche (ClicObjet, ClicMenu,
+//     Échap pour fermer le menu) que les écrans traduisent comme le clavier. La molette fait
+//     défiler le journal, sans rien dire aux écrans.
 //
 // Invariants : ce paquet n'importe pas l'autre affichage (internal/affichage/terminal) ni le
 // cœur (internal/jeu) ; ce qu'il montre d'une case de carte vient de sa Tuile, jamais d'une
@@ -32,6 +37,7 @@ import (
 	"sync"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"github.com/Lelio88/moria/internal/ecrans"
 )
@@ -126,6 +132,12 @@ type jeuEbiten struct {
 	dessine int   // version de l'écran déjà dessinée sur le canevas (0 : aucune)
 	curseur ordre // curseur de l'écran dessiné
 	image   int   // compteur d'images (clignotement du curseur)
+	// Souris : état propre à la fenêtre (molette, ancre du menu), celui avec lequel le
+	// canevas a été dessiné, et les zones et l'écran de ce dessin.
+	ihm       ihm
+	ihmDessin ihm
+	zones     []zone
+	vue       instantane
 }
 
 // Update lit le clavier et transmet les touches ; il arrête la boucle quand les écrans ont
@@ -141,13 +153,39 @@ func (j *jeuEbiten) Update() error {
 		return nil
 	}
 	j.image++
-	for _, t := range j.clavier.lire() {
+	touches := j.clavier.lire()
+	if t, ok := j.souris(); ok {
+		touches = append(touches, t)
+	}
+	for _, t := range touches {
 		select {
 		case j.f.touches <- t:
 		default: // file pleine : la touche est perdue, comme un tampon clavier saturé
 		}
 	}
 	return nil
+}
+
+// souris : la molette sur le journal le fait défiler ; un clic gauche devient une touche.
+func (j *jeuEbiten) souris() (ecrans.Touche, bool) {
+	x, y := ebiten.CursorPosition()
+	if _, dy := ebiten.Wheel(); dy != 0 {
+		if _, ok := zoneEn(j.zones, x, y, zoneJournal); ok {
+			if dy > 0 {
+				j.ihm.defilement += pasMolette
+			} else {
+				j.ihm.defilement = max(j.ihm.defilement-pasMolette, 0)
+			}
+		}
+	}
+	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || j.vue.panneau == nil {
+		return ecrans.Touche{}, false
+	}
+	t, ok := clic(j.zones, j.vue.panneau.Menu != nil, x, y)
+	if ok && t.Speciale == ecrans.ClicObjet {
+		j.ihm.ancre = point{x, y}
+	}
+	return t, ok
 }
 
 // Draw recopie le canevas, recalculé seulement quand l'écran a changé, puis le curseur.
@@ -163,15 +201,40 @@ func (j *jeuEbiten) Draw(ecranEbiten *ebiten.Image) {
 		j.canevas = ebiten.NewImage(largeurCanevas, hauteurCanevas)
 	}
 	if version != j.dessine {
-		p := planifier(&vue)
-		j.canevas.Clear()
-		j.r.dessiner(j.canevas, p.ordres)
-		j.curseur, j.dessine = p.curseur, version
+		j.vue = vue
+	}
+	if version != j.dessine || j.ihm != j.ihmDessin {
+		j.redessiner()
+		j.dessine, j.ihmDessin = version, j.ihm
 	}
 	ecranEbiten.DrawImage(j.canevas, nil)
 	if j.dessine != 0 && j.image/periodeCurseur%2 == 0 {
 		j.r.dessiner(ecranEbiten, []ordre{j.curseur})
 	}
+	j.survol(ecranEbiten)
+}
+
+// redessiner recalcule le canevas : l'écran 80 × 25, puis le panneau s'il y en a un.
+func (j *jeuEbiten) redessiner() {
+	p := planifier(&j.vue)
+	j.canevas.Clear()
+	j.r.dessiner(j.canevas, p.ordres)
+	j.curseur, j.zones = p.curseur, nil
+	if j.vue.panneau != nil {
+		pp := planifierPanneau(j.vue.panneau, j.ihm)
+		j.r.dessiner(j.canevas, pp.ordres)
+		j.zones = pp.zones
+	}
+}
+
+// survol : la zone cliquable sous la souris est éclairée, et la bulle montre ce qu'elle
+// désigne.
+func (j *jeuEbiten) survol(dst *ebiten.Image) {
+	x, y := ebiten.CursorPosition()
+	if z, ok := zoneEn(j.zones, x, y, zoneObjet, zoneMenu); ok {
+		j.r.dessiner(dst, []ordre{{genre: ordreRect, x: z.x, y: z.y, l: z.l, h: z.h, teinte: teinteSurvol}})
+	}
+	j.r.dessiner(dst, planBulle(bulle(&j.vue, j.zones, x, y), x, y))
 }
 
 // Layout : le canevas a une taille fixe ; Ebitengine le met à l'échelle de la fenêtre.

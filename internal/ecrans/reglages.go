@@ -19,8 +19,8 @@ const (
 )
 
 // reglages affiche le menu des réglages du remaster : langue, difficulté, touches,
-// affichage. Chaque choix est enregistré tout de suite ; il s'applique aussitôt, sauf
-// l'affichage, choisi au lancement du programme.
+// affichage, infos détaillées. Chaque choix est enregistré tout de suite ; il s'applique
+// aussitôt, sauf l'affichage, choisi au lancement du programme.
 func (a *Application) reglages() error {
 	for !a.quitter {
 		e := a.e
@@ -35,6 +35,7 @@ func (a *Application) reglages() error {
 			{a.texte("reglages.difficulte"), a.texte(langue.Cle("difficulte." + a.r.Difficulte))},
 			{a.texte("reglages.touches"), touches},
 			{a.texte("reglages.affichage"), a.texte(langue.Cle("affichage." + a.r.Affichage))},
+			{a.texte("reglages.details"), a.texte(cleOuiNon(a.r.Details))},
 		}
 		for i, l := range lignes {
 			e.GotoXY(colReglages, 8+2*i)
@@ -51,6 +52,10 @@ func (a *Application) reglages() error {
 			err = a.reglerTouches()
 		case '4':
 			err = a.reglerAffichage()
+		case '5': // bascule : infos détaillées du panneau de la fenêtre
+			r := a.r
+			r.Details = !r.Details
+			err = a.enregistrer(r)
 		default:
 			return nil
 		}
@@ -59,6 +64,13 @@ func (a *Application) reglages() error {
 		}
 	}
 	return nil
+}
+
+func cleOuiNon(oui bool) langue.Cle {
+	if oui {
+		return "details.oui"
+	}
+	return "details.non"
 }
 
 func (a *Application) titreReglages() {

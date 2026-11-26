@@ -60,7 +60,7 @@ jeu d'origine.
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches, affichage. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
-| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). Testé avec une console qui rejoue des touches. |
+| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). En partie, l'écran porte aussi un `Panneau` (journal des messages, équipement, sac, PV, faim et soif, noms pour les bulles de survol ; jauges, effets et monstres en vue avec le réglage Détails), entièrement traduit, que le terminal ignore. Un clic de souris arrive comme une touche (`ClicObjet`, `ClicMenu`) et rejoue les touches du clavier (`clics.go`). Testé avec une console qui rejoue des touches. |
 | `internal/affichage/terminal` | `Console` tcell : recopie l'écran dans le terminal, traduit les touches. |
 | `internal/affichage/fenetre` | `Console` Ebitengine : mêmes écrans, carte en tuiles, texte dans la police VGA 8 × 16. Les écrans tournent dans une goroutine (touches par canal, écran copié sous verrou) ; mise en page et clavier sont des fonctions pures testées sans carte graphique (voir § Fenêtre). |
 
@@ -103,6 +103,7 @@ jeu d'origine.
 | Langue | menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N (`touche.oui`, `touche.non` : Y/N en anglais), les lettres du menu d'accueil (`touche.menu.*` : E S J F R, en anglais E S P Q O) et le pluriel des nombres (`pluriel.zero` : « 0 pièce », « 0 gold pieces ») suivent la langue. |
 | Difficulté | menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
 | Affichage | menu `R` → 4 ; options `--fenetre`, `--terminal` | fenêtre Ebitengine (par défaut) ou terminal ; pris en compte au lancement suivant (les options priment sur le réglage). |
+| Détails | menu `R` → 5 | panneau de la fenêtre seulement : jauges de nourriture et d'eau, effets actifs, noms des monstres en vue (panneau et bulles). Désactivé par défaut : l'original ne donne pas ces informations. Le terminal l'ignore. |
 | Touches | menu `R` → 3 | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
 
 **Leviers de difficulté** (`internal/jeu/difficulte.go`). À 100 %, chaque formule rend la valeur
@@ -122,11 +123,21 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 
 ## Fenêtre
 
-- **Canevas fixe** de 2528 × 800 pixels (79 tuiles de 32 de large, 25 lignes de 32 de haut),
-  mis à l'échelle de la fenêtre sans déformation ; recalculé seulement quand l'écran change.
+- **Canevas fixe** de 2528 × 1408 pixels (79 tuiles de 32 de large ; 25 lignes de 32 pour
+  l'écran de l'original, 19 pour le panneau), aux proportions d'un écran 16:9, mis à
+  l'échelle de la fenêtre sans déformation ; recalculé seulement quand l'écran change (ou le
+  défilement du journal, ou la place du menu).
 - **Mise en page par ligne** (`plan.go`) : un écran sans tuile (menu, fiche, manuel, listes)
-  est une grille de texte 80 × 25 centrée ; en partie, une ligne qui porte des tuiles est en
-  cases carrées, une ligne sans tuile (messages, barre d'état, ligne effacée) en texte serré.
+  est une grille de texte 80 × 25 centrée dans le canevas ; en partie, une ligne qui porte
+  des tuiles est en cases carrées, une ligne sans tuile (messages, barre d'état, ligne
+  effacée) en texte serré.
+- **Panneau** (`panneau.go`), sous la carte pendant une partie : journal à gauche (la molette
+  le fait défiler), PV, faim, soif, équipement, et avec Détails jauges, effets et monstres en
+  vue au centre ; sac à droite, en une à trois colonnes, objets portés en jaune. Texte
+  tronqué : la bulle de survol le montre en entier ; sur la carte, la bulle nomme la case.
+- **Souris** : un clic sur un objet ouvre le menu de ses actions (ou répond à « Quel objet ? ») ;
+  choisir une action (clic ou chiffre) revient à taper sa touche puis la lettre de l'objet.
+  La fenêtre ne fait que traduire le clic en touche ; les écrans décident.
 - **Tuiles** : une image par espèce *affichée*, par catégorie d'objet (jamais par type : ce
   serait identifier), par terrain ; carte révélée mais jamais vue teintée de vert, comme le
   vert clair de l'original. Provenance : `internal/affichage/fenetre/images/SOURCES.md`.
@@ -152,6 +163,10 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 - ❌ `math/rand`, `time.Now()` ou une lecture de fichier dans `internal/jeu`.
 - ❌ Un texte affiché au joueur écrit en dur dans le code.
 - ❌ Un affichage qui déduit ce que montre une case de carte depuis l'état du cœur ou depuis son caractère : il lit la `Tuile` que les écrans y ont posée (« L » est le Loup comme Carcharoth).
+- ❌ Une action de souris qui appelle le cœur par un autre chemin que les touches : la partie
+  jouée à la souris doit rester celle du clavier (`TestClic_menu_equivaut_aux_touches`).
+- ❌ Lire `Touche.Car` comme un caractère sans vérifier `Speciale == Aucune` : un clic porte
+  la lettre de l'objet dans `Car`.
 - ❌ « Améliorer » une règle d'origine sans qu'elle soit un bug documenté ou une option de difficulté.
 - ❌ Une touche de commande de partie écrite en dur dans un affichage : elle passe par
   `reglages.Actions` (sinon le remappage l'ignore).

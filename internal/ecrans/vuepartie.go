@@ -40,6 +40,12 @@ type vuePartie struct {
 	message []rune // ligne de messages (peut déborder sur la ligne 2)
 	son     bool
 	de      *hasard.Generateur // hasard de l'affichage (hallucinations)
+	// Panneau (panneau.go) : journal des messages effacés, début du message après « Faim »
+	// et « Soif », menu d'actions ouvert, monstres dessinés au dernier dessin de la carte.
+	journal      []string
+	debutMessage int
+	menu         *Menu
+	enVue        []int
 }
 
 // boucle lit les touches jusqu'à la fin de la partie (0xF5F2 côté affichage).
@@ -61,6 +67,13 @@ func (v *vuePartie) boucle() {
 
 // toucher reproduit la distribution de 0xF020 pour les touches de l'affichage.
 func (v *vuePartie) toucher(k Touche) {
+	switch k.Speciale {
+	case ClicObjet:
+		v.cliquer(k.Car)
+		return
+	case ClicMenu:
+		return // menu déjà fermé
+	}
 	if v.p.Question() != jeu.AucuneQuestion {
 		v.repondre(k)
 		return
@@ -173,7 +186,9 @@ func (v *vuePartie) rejouer(ecritures []jeu.Ecriture) {
 	for _, w := range ecritures {
 		switch w.Type {
 		case jeu.EcrEfface:
+			v.archiver()
 			v.message = v.message[:0]
+			v.debutMessage = 0
 		case jeu.EcrTexte:
 			v.ajouter(v.a.texte(w.Cle))
 		case jeu.EcrNombre:
@@ -201,14 +216,16 @@ func (v *vuePartie) ajouter(s string) { v.message = append(v.message, []rune(s).
 
 // effacerMessage reproduit 0x40 : ligne vidée puis « Faim » et « Soif ».
 func (v *vuePartie) effacerMessage() {
+	v.archiver()
 	v.message = v.message[:0]
 	j := &v.p.Joueur
-	if j.Nourriture < 100 {
+	if j.Nourriture < seuilFaim {
 		v.ajouter(v.a.texte("prefixe.faim"))
 	}
-	if j.Soif() < 400 {
+	if j.Soif() < seuilSoif {
 		v.ajouter(v.a.texte("prefixe.soif"))
 	}
+	v.debutMessage = len(v.message)
 }
 
 // redessiner reproduit Redessine(23) : message, carte, barre d'état.
@@ -224,6 +241,7 @@ func (v *vuePartie) redessiner() {
 	}
 	e.Ecrire(string(v.message))
 	v.barreEtat()
+	e.AvecPanneau(v.panneau())
 	x, y := e.Curseur()
 	e.GotoXY(x, y)
 }
@@ -232,6 +250,7 @@ func (v *vuePartie) redessiner() {
 // carte glisse autour de lui (décalage de 0xE5C).
 func (v *vuePartie) dessinerCarte() {
 	e := v.a.e
+	v.enVue = v.enVue[:0]
 	dy, dx := 0, 0
 	if j := v.p.Joueur; j.A(jeu.EffetDesoriente) {
 		dy, dx = 12-j.Position.Y, 39-j.Position.X
@@ -247,6 +266,9 @@ func (v *vuePartie) dessinerCarte() {
 				continue
 			}
 			r, c, t := v.cellule(jeu.Position{Y: y, X: x})
+			if t.Genre == TuileMonstre {
+				v.enVue = append(v.enVue, t.Code)
+			}
 			e.GotoXY(sx, sy+1)
 			e.Couleur(c)
 			e.EcrireTuile(r, t)

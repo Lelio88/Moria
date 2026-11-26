@@ -36,6 +36,12 @@ const (
 	maxCaracteristique = 18
 )
 
+// Réserves de départ en nourriture et en eau : l'échelle des jauges d'un affichage.
+const (
+	NourritureDepart = nourritureDepart
+	SoifDepart       = soifDepart
+)
+
 // Joueur est l'état du héros. Les champs reprennent les variables de l'original (adresses
 // dans regles/02 §1).
 type Joueur struct {

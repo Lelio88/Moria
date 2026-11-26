@@ -91,14 +91,15 @@ func TestPlanifier_ecran_de_texte_centre(t *testing.T) {
 	})
 	p := planifier(v)
 	x0 := (largeurCanevas - ecrans.Colonnes*largeurTexte) / 2
+	y0 := (hauteurCanevas - ecrans.Lignes*cote) / 2
 	o, ok := premier(p, ordreCaractere)
-	if !ok || o.car != 'M' || o.x != x0 || o.y != 0 {
-		t.Fatalf("caractère = %+v, attendu M en (%d, 0)", o, x0)
+	if !ok || o.car != 'M' || o.x != x0 || o.y != y0 {
+		t.Fatalf("caractère = %+v, attendu M en (%d, %d)", o, x0, y0)
 	}
 	if len(p.ordres) != 1 {
 		t.Errorf("les espaces ne se dessinent pas : %d ordres", len(p.ordres))
 	}
-	want := ordre{genre: ordreCurseur, x: x0 + 2*largeurTexte, y: 2*cote - epaisseurCurs, l: largeurTexte, h: epaisseurCurs}
+	want := ordre{genre: ordreCurseur, x: x0 + 2*largeurTexte, y: y0 + 2*cote - epaisseurCurs, l: largeurTexte, h: epaisseurCurs}
 	if p.curseur != want {
 		t.Errorf("curseur = %+v, attendu %+v", p.curseur, want)
 	}
@@ -164,7 +165,7 @@ func TestPlanifier_fond_vert_de_la_fiche(t *testing.T) {
 		e.Ecrire(" ")
 	})
 	o, ok := premier(planifier(v), ordreFond)
-	if !ok || o.y != 2*cote || o.l != largeurTexte || o.h != cote {
+	if !ok || o.y != (hauteurCanevas-ecrans.Lignes*cote)/2+2*cote || o.l != largeurTexte || o.h != cote {
 		t.Errorf("fond = %+v (trouvé : %v)", o, ok)
 	}
 }

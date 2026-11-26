@@ -36,6 +36,19 @@ var (
 	vert      = color.RGBA{0x00, 0xAA, 0x00, 0xFF} // fond 2
 )
 
+// teintes du panneau : la palette VGA, plus trois gris sombres pour les fonds.
+var teintes = [...]color.RGBA{
+	teinteBlanc:  blanc,
+	teinteGris:   {0xAA, 0xAA, 0xAA, 0xFF},
+	teinteJaune:  {0xFF, 0xFF, 0x55, 0xFF},
+	teinteRouge:  {0xAA, 0x00, 0x00, 0xFF},
+	teinteVert:   vert,
+	teinteBleu:   {0x55, 0x55, 0xFF, 0xFF},
+	teinteFond:   {0x14, 0x14, 0x1C, 0xF0},
+	teinteCadre:  {0x55, 0x55, 0x55, 0xFF},
+	teinteSurvol: {0x28, 0x28, 0x38, 0x40}, // voile clair posé sur le texte (alpha prémultiplié)
+}
+
 // teinte d'une tuile de carte révélée mais jamais vue (le vert clair de l'original).
 const teinteRevele, teinteAutre = 0.45, 1.0
 
@@ -85,6 +98,13 @@ func (r *ressources) dessiner(dst *ebiten.Image, ordres []ordre) {
 			text.Draw(dst, string(o.car), r.police, op)
 		case ordreCurseur:
 			vector.FillRect(dst, float32(o.x), float32(o.y), float32(o.l), float32(o.h), blanc, false)
+		case ordreRect:
+			vector.FillRect(dst, float32(o.x), float32(o.y), float32(o.l), float32(o.h), teintes[o.teinte], false)
+		case ordreTexte:
+			op := &text.DrawOptions{}
+			op.GeoM.Translate(float64(o.x), float64(o.y))
+			op.ColorScale.ScaleWithColor(teintes[o.teinte])
+			text.Draw(dst, o.texte, r.police, op)
 		}
 	}
 }

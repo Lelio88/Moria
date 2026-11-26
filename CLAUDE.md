@@ -88,5 +88,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : affichage en fenêtre (Ebitengine) : écrans communs extraits dans `internal/ecrans`, carte en tuiles Dungeon Crawl, police VGA, réglage Affichage (fenêtre par défaut).
-- **Focus immédiat** : jouer la V1 en fenêtre pour repérer les écarts restants avec l'original et juger le rendu (tuiles, taille de fenêtre).
+- **Dernier focus** : panneau de la fenêtre sous la carte (journal, équipement, sac), souris (bulles, menu d'actions), réglage Détails.
+- **Focus immédiat** : améliorations dans l'ordre choisi : animations et éclairage, puis son (musiques libres à choisir à l'écoute), rediffusions et défi du jour, vue première personne.
