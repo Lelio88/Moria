@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/rediffusion"
 	"github.com/Lelio88/moria/internal/reglages"
 	"github.com/Lelio88/moria/internal/scores"
 )
@@ -42,6 +44,13 @@ type Application struct {
 	cheminReglages string
 	r              reglages.Reglages // réglages en cours (difficulté, touches)
 	musique        Musique           // ce que l'écran en cours appelle (animations.go)
+	// Rediffusions et défi du jour (rediffusions.go, defi.go) : dossier des rediffusions
+	// (vide : ni enregistrement, ni défi), journal des défis, horloge, et verdicts déjà
+	// calculés par fichier.
+	rediff      rediffusion.Dossier
+	cheminDefis string
+	maintenant  func() time.Time
+	verdicts    map[string]rediffusion.Verdict
 }
 
 // AvecReglages active le menu des réglages, enregistrés dans chemin, et applique ceux qui
@@ -107,6 +116,14 @@ func (a *Application) Lancer() error {
 			return nil
 		case a.estLettre(k, "touche.menu.credits"):
 			a.paginer(langue.Credits(a.langue()))
+		case a.estLettre(k, "touche.menu.defi") && a.rediff != "":
+			if err := a.ecranDefi(); err != nil {
+				return err
+			}
+		case a.estLettre(k, "touche.menu.rediffusions") && a.rediff != "":
+			if err := a.rediffusions(); err != nil {
+				return err
+			}
 		case a.estLettre(k, "touche.menu.reglages") && a.cheminReglages != "":
 			if err := a.reglages(); err != nil {
 				return err
@@ -127,11 +144,18 @@ func (a *Application) menu() {
 		e.GotoXY(20, 15+2*i)
 		a.msg(msgChoix1 + i)
 	}
-	e.GotoXY(20, 11)
-	e.Ecrire(a.texte("menu.credits"))
+	// Entrées du remaster, entre « Vous désirez » et les quatre choix d'origine.
+	var entrees []langue.Cle
+	if a.rediff != "" {
+		entrees = append(entrees, "menu.defi", "menu.rediffusions")
+	}
 	if a.cheminReglages != "" {
-		e.GotoXY(20, 13)
-		e.Ecrire(a.texte("menu.reglages"))
+		entrees = append(entrees, "menu.reglages")
+	}
+	entrees = append(entrees, "menu.credits")
+	for i, k := range entrees {
+		e.GotoXY(20, 15-len(entrees)+i)
+		e.Ecrire(a.texte(k))
 	}
 	e.GotoXY(50, 23)
 	a.msg(msgVotreChoix)
@@ -191,7 +215,7 @@ func chiffre(r rune) bool { return r >= '0' && r <= '9' }
 
 // jouer enchaîne nom, création, partie et fin (0x48B7, 0xF5F2, 0x7364).
 func (a *Application) jouer() error {
-	nom := a.saisirNom()
+	nom := a.saisirNom(true)
 	if a.quitter {
 		return nil
 	}
@@ -206,21 +230,47 @@ func (a *Application) jouer() error {
 	}
 	c.Difficulte = a.r.DifficulteDeJeu()
 	c.Race, c.Classe = race, classe
-	p := jeu.NouvellePartie(hasard.Nouveau(a.graine()), c)
-	a.e.ClrScr()
-	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(a.graine())}
-	vp.boucle()
-	a.musique = Musique{Genre: MusiqueMenu}
-	if fin, ok := p.Terminee(); ok && !a.quitter {
+	graine := a.graine()
+	graineAffichage := a.graine()
+	fin, ok, err := a.partie(c, graine, graineAffichage, a.enregistrement(graine, graineAffichage, c), "")
+	if err != nil {
+		return err
+	}
+	if ok && !a.quitter {
 		return a.finDePartie(scores.Entree{Nom: nom, Niveau: fin.Niveau, Or: fin.Or, Cause: int(fin.Cause),
 			Race: int(race), Classe: int(classe)}, fin)
 	}
 	return nil
 }
 
-// saisirNom reproduit 0x425E : le nom ne doit pas déjà figurer aux scores. Correction de
-// regles/05 B12 : un nom vide est refusé par « Ca ne peut pas être votre nom ! ».
-func (a *Application) saisirNom() string {
+// partie joue une partie jusqu'à sa fin ou la fermeture de la console, et rend sa fin.
+// rec (nil : rien n'est enregistré) note chaque commande ; il est écrit à la fin, même
+// interrompue, dans le fichier nom du dossier des rediffusions (vide : un nouveau fichier).
+func (a *Application) partie(c jeu.Creation, graine, graineAffichage uint32, rec *rediffusion.Rediffusion,
+	nom string) (jeu.Fin, bool, error) {
+	p := jeu.NouvellePartie(hasard.Nouveau(graine), c)
+	a.e.ClrScr()
+	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(graineAffichage), enreg: rec}
+	vp.boucle()
+	a.musique = Musique{Genre: MusiqueMenu}
+	fin, ok := p.Terminee()
+	if rec == nil {
+		return fin, ok, nil
+	}
+	if ok {
+		rec.Terminer(fin)
+	}
+	if nom != "" {
+		return fin, ok, a.rediff.Ecrire(nom, rec)
+	}
+	_, err := a.rediff.Enregistrer(rec)
+	return fin, ok, err
+}
+
+// saisirNom reproduit 0x425E : le nom ne doit pas déjà figurer aux scores (si verifier ;
+// le défi du jour a son propre journal). Correction de regles/05 B12 : un nom vide est
+// refusé par « Ca ne peut pas être votre nom ! ».
+func (a *Application) saisirNom(verifier bool) string {
 	e := a.e
 	e.ClrScr()
 	for i := 0; i < 4; i++ {
@@ -233,6 +283,7 @@ func (a *Application) saisirNom() string {
 		e.GotoXY(5, 17)
 		e.ClrEol()
 		pris, ok := a.table.NomPris(nom)
+		ok = ok && verifier
 		switch {
 		case strings.TrimSpace(nom) == "":
 			a.msg(msgPasUnNom)

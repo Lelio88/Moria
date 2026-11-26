@@ -1,5 +1,7 @@
 package ecrans
 
+import "time"
+
 // Touche est une touche lue : un caractère (Ctrl+lettre = code 1..26, comme ReadKey) ou une
 // touche spéciale. Un clic de souris (fenêtre) arrive aussi comme une touche spéciale :
 // ClicObjet porte la lettre de l'objet dans Car, ClicMenu le rang de l'entrée dans Rang.
@@ -34,4 +36,12 @@ const (
 type Console interface {
 	Montrer(e *Ecran)
 	Touche() Touche
+}
+
+// ConsoleMinutee est une console qui sait aussi attendre une touche un temps limité : la
+// lecture d'une rediffusion avance seule tant qu'on ne touche à rien. ToucheAvant rend faux
+// quand le délai s'écoule sans touche. Une console qui ne la réalise pas lit la rediffusion
+// d'une traite.
+type ConsoleMinutee interface {
+	ToucheAvant(d time.Duration) (Touche, bool)
 }

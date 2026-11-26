@@ -9,6 +9,7 @@ package terminal
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
 
@@ -17,7 +18,8 @@ import (
 
 // TCell est la console tcell.
 type TCell struct {
-	s tcell.Screen
+	s     tcell.Screen
+	delai int // numéro de la dernière attente minutée ; un réveil plus ancien est ignoré
 }
 
 // OuvrirTCell prend le terminal ; Fermer le rend.
@@ -58,15 +60,36 @@ func (c *TCell) Montrer(e *ecrans.Ecran) {
 
 // Touche attend une touche.
 func (c *TCell) Touche() ecrans.Touche {
+	t, _ := c.attendre(-1)
+	return t
+}
+
+// ToucheAvant attend une touche au plus d ; faux si le délai est écoulé. Un minuteur poste
+// un réveil numéroté dans la file de tcell : le réveil d'une attente déjà finie par une
+// touche arrive plus tard et ne compte pas.
+func (c *TCell) ToucheAvant(d time.Duration) (ecrans.Touche, bool) {
+	c.delai++
+	n := c.delai
+	minuteur := time.AfterFunc(d, func() { _ = c.s.PostEvent(tcell.NewEventInterrupt(n)) })
+	defer minuteur.Stop()
+	return c.attendre(n)
+}
+
+// attendre lit les événements jusqu'à une touche, ou jusqu'au réveil numéro n.
+func (c *TCell) attendre(n int) (ecrans.Touche, bool) {
 	for {
 		switch ev := c.s.PollEvent().(type) {
 		case nil:
-			return ecrans.Touche{Speciale: ecrans.Fermeture}
+			return ecrans.Touche{Speciale: ecrans.Fermeture}, true
 		case *tcell.EventResize:
 			c.s.Sync()
+		case *tcell.EventInterrupt:
+			if r, ok := ev.Data().(int); ok && r == n {
+				return ecrans.Touche{}, false
+			}
 		case *tcell.EventKey:
 			if t, ok := traduire(ev); ok {
-				return t
+				return t, true
 			}
 		}
 	}

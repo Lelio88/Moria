@@ -7,6 +7,7 @@ import (
 	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/rediffusion"
 	"github.com/Lelio88/moria/internal/reglages"
 )
 
@@ -40,6 +41,10 @@ type vuePartie struct {
 	message []rune // ligne de messages (peut déborder sur la ligne 2)
 	son     bool
 	de      *hasard.Generateur // hasard de l'affichage (hallucinations)
+	// Rediffusions (rediffusions.go) : enreg note les commandes jouées (nil : partie non
+	// enregistrée) ; lecture n'est pas nil quand la vue relit une rediffusion.
+	enreg   *rediffusion.Rediffusion
+	lecture *lecture
 	// Panneau (panneau.go) : journal des messages effacés, début du message après « Faim »
 	// et « Soif », menu d'actions ouvert, monstres dessinés au dernier dessin de la carte.
 	journal      []string
@@ -177,6 +182,9 @@ func (v *vuePartie) direction(k Touche) (jeu.Direction, bool) {
 }
 
 func (v *vuePartie) jouer(c jeu.Commande) {
+	if v.enreg != nil {
+		v.enreg.Noter(c)
+	}
 	v.p.Appliquer(c)
 	v.evenements = append(v.evenements, v.p.Evenements()...)
 	v.rejouer(v.p.Ecritures())
@@ -213,7 +221,10 @@ func (v *vuePartie) rejouer(ecritures []jeu.Ecriture) {
 		case jeu.EcrEncore:
 			v.ajouter(v.a.texte(langue.Msg(msgEncore)))
 			v.redessiner()
-			for !v.a.quitter {
+			if v.lecture != nil {
+				v.patienter()
+			}
+			for v.lecture == nil && !v.a.quitter {
 				if k := v.a.touche(); k.Car == ' ' {
 					break
 				}

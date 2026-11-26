@@ -20,6 +20,7 @@ Topologie rapide :
 - `internal/ecrans` — écrans communs (écran 80 × 25 façon Crt, menus, partie, fiches), sans bibliothèque de rendu
 - `internal/affichage/terminal`, `internal/affichage/fenetre` — consoles : rendu et saisie
 - `internal/reglages`, `internal/langue`, `internal/scores` — configuration, textes, meilleurs scores
+- `internal/rediffusion`, `internal/defi` — rediffusions vérifiables (graine + commandes), défi du jour
 - `cmd/moria` — point d'entrée
 - `legacy/` — fichiers d'origine intacts (référence, non embarqués)
 
@@ -90,5 +91,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : son — bruitages tirés des animations, musiques choisies à l'écoute selon le moment et la profondeur, volumes en réglage, écran des crédits.
-- **Focus immédiat** : rediffusions et défi du jour, puis vue première personne.
+- **Dernier focus** : rediffusions (chaque partie, 20 dernières + 20 favoris, vérifiées en rejouant leurs commandes) et défi du jour (héros et graine tirés de la date, un essai noté).
+- **Focus immédiat** : vue première personne.

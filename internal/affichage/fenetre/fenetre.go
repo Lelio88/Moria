@@ -42,6 +42,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -83,6 +84,21 @@ func (f *Fenetre) Touche() ecrans.Touche {
 		return t
 	case <-f.fermee:
 		return ecrans.Touche{Speciale: ecrans.Fermeture}
+	}
+}
+
+// ToucheAvant attend une touche au plus d ; faux si le délai est écoulé (lecture des
+// rediffusions).
+func (f *Fenetre) ToucheAvant(d time.Duration) (ecrans.Touche, bool) {
+	minuteur := time.NewTimer(d)
+	defer minuteur.Stop()
+	select {
+	case t := <-f.touches:
+		return t, true
+	case <-f.fermee:
+		return ecrans.Touche{Speciale: ecrans.Fermeture}, true
+	case <-minuteur.C:
+		return ecrans.Touche{}, false
 	}
 }
 

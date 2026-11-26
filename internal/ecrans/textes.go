@@ -152,6 +152,27 @@ func (a *Application) raceEtClasse(r jeu.Race, c jeu.Classe) string {
 // défile plus : elle commence ligne 5 comme pour une mort) et B10 (un abandon n'écrit rien).
 func (a *Application) finDePartie(s scores.Entree, fin jeu.Fin) error {
 	e := a.e
+	a.annoncerFin(fin)
+	rang := -1
+	if fin.Cause != jeu.CauseAbandon {
+		a.table = a.table.Inserer(s)
+		if rang = a.table.Rang(s); rang >= 0 {
+			if err := a.table.Enregistrer(a.cheminScores()); err != nil {
+				return err
+			}
+		}
+	}
+	e.GotoXY(1, 5)
+	a.afficherScores(rang)
+	e.GotoXY(60, Lignes)
+	a.encore()
+	return nil
+}
+
+// annoncerFin écrit l'en-tête de l'écran de fin (0x7364) : victoire, ou cause, niveau et or ;
+// la musique de la mort ou de la victoire l'accompagne.
+func (a *Application) annoncerFin(fin jeu.Fin) {
+	e := a.e
 	e.ClrScr()
 	a.musique = Musique{Genre: MusiqueMort}
 	if fin.Cause == jeu.CauseVictoire {
@@ -168,20 +189,6 @@ func (a *Application) finDePartie(s scores.Entree, fin jeu.Fin) error {
 		e.GotoXY(35, 4)
 		a.msg(msgQuelDommage)
 	}
-	rang := -1
-	if fin.Cause != jeu.CauseAbandon {
-		a.table = a.table.Inserer(s)
-		if rang = a.table.Rang(s); rang >= 0 {
-			if err := a.table.Enregistrer(a.cheminScores()); err != nil {
-				return err
-			}
-		}
-	}
-	e.GotoXY(1, 5)
-	a.afficherScores(rang)
-	e.GotoXY(60, Lignes)
-	a.encore()
-	return nil
 }
 
 // manuel reproduit 0x6921 : pages de 24 lignes, Espace pour la suite, F pour finir.

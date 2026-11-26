@@ -2,8 +2,9 @@
 //
 // Elle lit la langue et l'affichage dans les réglages (internal/reglages) ; la variable
 // MORIA_LANGUE remplace la langue, les options --fenetre et --terminal l'affichage. Elle
-// place la table des scores dans le dossier de configuration de l'utilisateur et tire la
-// graine de chaque partie de l'horloge : c'est le seul endroit où le temps entre dans le jeu.
+// place la table des scores, les rediffusions et le journal des défis dans le dossier de
+// configuration de l'utilisateur, et tire la graine de chaque partie et la date du défi du
+// jour de l'horloge : c'est le seul endroit où le temps entre dans le jeu.
 //
 // Choix non évident : sous Windows, Ebitengine libère au démarrage la console que Windows a
 // ouverte pour un double-clic ; en mode terminal, le programme en rouvre une (console*.go).
@@ -55,6 +56,8 @@ func executer(enTerminal, enFenetre bool) error {
 		graine := func() uint32 { return uint32(time.Now().UnixNano()) }
 		app := ecrans.NouvelleApplication(c, cat, filepath.Join(dossier, "moria", "scores.json"), graine)
 		app.AvecReglages(cheminReglages)
+		app.AvecRediffusions(filepath.Join(dossier, "moria", "rediffusions"),
+			filepath.Join(dossier, "moria", "defis.json"), time.Now)
 		return app.Lancer()
 	}
 	terminalChoisi := enTerminal || (!enFenetre && r.Affichage == reglages.AffichageTerminal)

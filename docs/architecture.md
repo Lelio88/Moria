@@ -46,6 +46,8 @@ jeu d'origine.
 
  Outillage hors exécution : internal/origine (lit legacy/MORIA4.DON) → données du projet.
  internal/reglages (touches, langue, difficulté, affichage) est lu par cmd/moria et les affichages.
+ internal/rediffusion (graine + commandes, vérification) et internal/defi (défi du jour) servent
+ les écrans ; ils s'appuient sur jeu et hasard.
 ```
 
 ## Catalogue des paquets
@@ -57,11 +59,13 @@ jeu d'origine.
 | `internal/jeu` | Règles du jeu d'origine, une fiche de `docs/regles/` par sous-système. Expose l'état (lecture seule pour les affichages) et applique des commandes. Races, classes et talents du remaster (`races.go`) : une création sans race ni classe est le mode Origine, exact. Relève aussi les faits de chaque commande (`Evenements` : pas, coups, souffle du dragon, morts, projectiles, or, objet brandi, revêtu, enfilé, bu, mangé ou lu), sans hasard ni effet sur la partie, pour les animations et le son. |
 | `cmd/icone` | Dessine le logo (un Silmaril) par programme, en PNG de 16 à 256 pixels, dans `internal/affichage/fenetre/icone/` ; la fenêtre en fait son icône (barre des tâches). Outil, jamais lancé par le jeu. |
 | `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (traduction complète, un test l'exige), `manuel_fr.txt` (MORIA.TXT extrait tel quel) et `manuel_fr_retouches.txt`, `manuel_en.txt`, `credits_fr.txt` et `credits_en.txt` (écran des crédits : auteurs et licences des images, de la police, des musiques et des bruitages). Le remaster réécrit quelques textes datés (sexisme, accueil au seul masculin) dans `fr.txt`, qui l'emporte sur `fr_origine.txt`, et dans les retouches du manuel ; les originaux restent intacts. Les écarts de grammaire passent par des clés, jamais par du code propre à une langue : `objet.s_accord` (pluriel d'un adjectif, vide en anglais), `objet.apparence_ouvre`/`_ferme` (« une potion rouge » / « a potion (red) »), `article.elide_indefini` (« l' » / « an »), `article_indefini.N` (article imposé à une espèce : « an Orc »). |
-| `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), affichage (réglage, ou `--fenetre` / `--terminal`), chemin des scores, graine tirée de l'horloge (seul usage du temps). Sous Windows, rouvre une console en mode terminal : Ebitengine libère celle d'un double-clic. |
+| `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), affichage (réglage, ou `--fenetre` / `--terminal`), chemins des scores, des rediffusions et du journal des défis, graine et date du défi tirées de l'horloge (seul usage du temps). Sous Windows, rouvre une console en mode terminal : Ebitengine libère celle d'un double-clic. |
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches, affichage. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
+| `internal/rediffusion` | Une rediffusion = graine de la partie, graine de l'affichage, héros créé, commandes jouées et issue annoncée (JSON aux clés courtes, indépendant des champs du cœur). `Verifier` rejoue les commandes dans le cœur, sans affichage, et compare l'issue : c'est la preuve d'un résultat reçu (`Verifiee`, `Interrompue`, `NonConforme` pour un fichier retouché ou d'autres règles). `Dossier` (`os.UserConfigDir()/moria/rediffusions`) garde les 20 dernières parties, âge = date du fichier, plus 20 favoris jamais effacés ; un fichier reçu s'y dépose. |
+| `internal/defi` | Défi du jour : la date (FNV-1a puis le générateur du jeu) donne la graine, celle de l'affichage, la race et la classe ; héros standard, règles Remaster, difficulté d'origine. Même niveau 1 pour tous, puis le flux unique du hasard fait diverger les niveaux suivants. Journal `defis.json` : le premier essai du jour est noté dès qu'il commence (une partie interrompue compte), les suivants sont de l'entraînement. Hors table des scores. |
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
-| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). En partie, l'écran porte aussi un `Panneau` (journal des messages, équipement, sac, PV, faim et soif, noms pour les bulles de survol ; jauges, effets et monstres en vue avec le réglage Détails), entièrement traduit, que le terminal ignore. Un clic de souris arrive comme une touche (`ClicObjet`, `ClicMenu`) et rejoue les touches du clavier (`clics.go`). Testé avec une console qui rejoue des touches. |
+| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). Chaque partie s'enregistre (rediffusion : la vue note chaque commande qu'elle passe au cœur) ; une rediffusion se relit dans une vue de partie ordinaire, alimentée par ses commandes au rythme de `ConsoleMinutee` (attente d'une touche au plus un délai), avec le bandeau de lecture au bout de la ligne des messages. En partie, l'écran porte aussi un `Panneau` (journal des messages, équipement, sac, PV, faim et soif, noms pour les bulles de survol ; jauges, effets et monstres en vue avec le réglage Détails), entièrement traduit, que le terminal ignore. Un clic de souris arrive comme une touche (`ClicObjet`, `ClicMenu`) et rejoue les touches du clavier (`clics.go`). Testé avec une console qui rejoue des touches. |
 | `internal/affichage/terminal` | `Console` tcell : recopie l'écran dans le terminal, traduit les touches. |
 | `internal/affichage/fenetre` | `Console` Ebitengine : mêmes écrans, carte en tuiles, texte dans la police VGA 8 × 16. Les écrans tournent dans une goroutine (touches par canal, écran copié sous verrou) ; mise en page et clavier sont des fonctions pures testées sans carte graphique (voir § Fenêtre). |
 
@@ -70,7 +74,8 @@ jeu d'origine.
 | Package | Peut importer | Ne doit jamais importer |
 |---|---|---|
 | `internal/jeu` | `hasard`, `langue` (clés seulement), stdlib pure | `affichage/*`, `reglages`, `os`, `time`, `math/rand`, tcell, Ebitengine |
-| `internal/ecrans` | `jeu`, `hasard` (hallucinations), `langue`, `reglages`, `scores` | `affichage/*`, tcell, Ebitengine |
+| `internal/ecrans` | `jeu`, `hasard` (hallucinations), `langue`, `reglages`, `scores`, `rediffusion`, `defi` | `affichage/*`, tcell, Ebitengine |
+| `internal/rediffusion`, `internal/defi` | `jeu`, `hasard`, stdlib (l'heure leur est passée) | `ecrans`, `affichage/*`, l'horloge |
 | `internal/affichage/*` | `ecrans`, sa bibliothèque de rendu | l'autre affichage, `jeu` (les écrans s'en chargent) |
 | `internal/reglages` | `jeu` (le type `Difficulte` et ses préréglages), stdlib | `affichage/*`, `langue` |
 | `internal/origine` | stdlib | `jeu` (il ne sert qu'à l'outillage) |
@@ -94,6 +99,9 @@ jeu d'origine.
   avec leur niveau ; ils disent tout, même l'invisible, et c'est aux écrans de ne montrer que
   ce qui se voit (`ecrans/animations.go`). Les lire ou non ne change pas la partie
   (`TestEvenements_sans_effet_sur_la_partie`).
+- **Rediffusion** : toute commande passe par `vuePartie.jouer`, seul appel à `Appliquer`, qui
+  la note. Un écran qui modifierait la partie autrement casserait les rediffusions et leur
+  vérification.
 - **Fidélité tracée** : une fonction qui reproduit une règle d'origine cite sa fiche et
   l'adresse du code machine en commentaire (ex. « regles/02, 0x8573 »).
 - **Bug corrigé = écart documenté** : la correction cite le numéro du bug de la fiche et a
@@ -197,6 +205,8 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 - **Faisabilité des niveaux** : test de propriété sur des milliers de graines. Dans chaque
   niveau, le joueur, les deux escaliers, les objets et les monstres uniques doivent être
   joignables, chute par trappe comprise (le bug d'origine est décrit dans `regles/01`).
+- **Rediffusions et défi** : la console de test figure un délai écoulé par une touche nulle
+  (`delais(n)`) ; une partie jouée puis relue doit se vérifier, un fichier retouché non.
 - Une règle douteuse se vérifie sur l'original avec le banc DOSBox-X ; le résultat va dans la
   fiche (« vérifié en jeu »).
 
