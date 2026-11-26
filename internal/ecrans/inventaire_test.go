@@ -127,11 +127,14 @@ func TestInventaire_gestes(t *testing.T) {
 func TestInventaire_clic_repond_a_la_question(t *testing.T) {
 	v, c := guerrierNain(t, nil)
 	arc := lettre(t, v, jeu.CatArme, jeu.ArmeArc)
-	// « a » (abandonner) puis « * » ouvre tout l'inventaire ; cliquer l'arc répond.
-	c.touches = []Touche{{Car: 'a'}, {Car: '*'}, {Speciale: ClicObjet, Car: arc}}
+	// « t » (lancer, Remaster) puis « * » ouvre tout l'inventaire ; cliquer l'arc répond,
+	// « z » donne la direction (devant soi).
+	c.touches = []Touche{{Car: 't'}, {Car: '*'}, {Speciale: ClicObjet, Car: arc}, {Car: 'z'}}
 	v.boucle()
-	if o := v.p.ObjetEn(v.p.Joueur.Position); o == nil || o.Type != jeu.ArmeArc {
-		t.Errorf("objet abandonné : %+v", o)
+	for _, o := range v.p.Sac() {
+		if o.Categorie == jeu.CatArme && o.Type == jeu.ArmeArc {
+			t.Error("l'arc cliqué devait être lancé")
+		}
 	}
 }
 

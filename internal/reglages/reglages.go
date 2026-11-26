@@ -6,8 +6,8 @@
 //   - Difficulte : un préréglage (Origine, Facile, Difficile) ou Personnalisé, dont les
 //     leviers sont gardés dans Perso. Les leviers sont des paramètres du cœur
 //     (jeu.Difficulte) : aucune règle n'est réécrite ;
-//   - Touches : touche de chaque commande de partie (Actions), seules les touches changées
-//     sont écrites ;
+//   - Touches, TouchesRemaster : touche de chaque commande de partie (Actions de l'Origine
+//     1986, ActionsRemaster du Remaster), seules les touches changées sont écrites ;
 //   - Affichage : fenêtre (par défaut) ou terminal, lu au lancement par cmd/moria ;
 //   - Details : infos détaillées du panneau de la fenêtre (jauges de nourriture et d'eau,
 //     effets actifs, noms des monstres en vue). Désactivé par défaut : l'original ne
@@ -88,11 +88,13 @@ type Reglages struct {
 	Difficulte string            `json:"difficulte,omitempty"`
 	Perso      jeu.Difficulte    `json:"perso,omitempty"`
 	Touches    map[string]string `json:"touches,omitempty"` // action → touche, si changée
-	Affichage  string            `json:"affichage,omitempty"`
-	Details    bool              `json:"details,omitempty"`
-	Animations string            `json:"animations,omitempty"`
-	Cathodique bool              `json:"cathodique,omitempty"`
-	Regles     string            `json:"-"` // imposées par l'affichage, jamais écrites
+	// TouchesRemaster : comme Touches, pour les actions du Remaster (ActionsRemaster).
+	TouchesRemaster map[string]string `json:"touches_remaster,omitempty"`
+	Affichage       string            `json:"affichage,omitempty"`
+	Details         bool              `json:"details,omitempty"`
+	Animations      string            `json:"animations,omitempty"`
+	Cathodique      bool              `json:"cathodique,omitempty"`
+	Regles          string            `json:"-"` // imposées par l'affichage, jamais écrites
 	// SansUsure coupe l'usure de l'équipement du remaster (active par défaut).
 	SansUsure bool `json:"sans_usure,omitempty"`
 	// Volumes de la fenêtre, en pour cent.
@@ -151,7 +153,8 @@ func (r Reglages) normalises() Reglages {
 	r.Perso = r.Perso.Bornee()
 	r.VolumeMusique = min(max(r.VolumeMusique, 0), VolumeMax)
 	r.VolumeBruitages = min(max(r.VolumeBruitages, 0), VolumeMax)
-	r.Touches = r.touchesValides()
+	r.Touches = touchesValides(Actions, r.Touches, false)
+	r.TouchesRemaster = touchesValides(ActionsRemaster, r.TouchesRemaster, true)
 	return r
 }
 

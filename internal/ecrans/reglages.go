@@ -295,7 +295,8 @@ func (a *Application) reglerPerso() error {
 }
 
 // reglerTouches : une lettre (a, b, …) choisit la commande, puis la touche pressée devient
-// la sienne si elle est libre ; 0 rétablit les touches d'origine ; Échap ou Entrée revient.
+// la sienne si elle est libre ; 0 rétablit les touches par défaut ; Échap ou Entrée revient.
+// Les commandes sont celles des règles en cours (reglages.Actions ou ActionsRemaster).
 func (a *Application) reglerTouches() error {
 	refus := false
 	for !a.quitter {
@@ -311,13 +312,11 @@ func (a *Application) reglerTouches() error {
 		case k.Speciale == Echap || k.Speciale == Entree:
 			return nil
 		case k.Car == '0':
-			r := a.r
-			r.Touches = nil
-			if err := a.enregistrer(r); err != nil {
+			if err := a.enregistrer(a.r.SansTouchesChangees()); err != nil {
 				return err
 			}
-		case k.Speciale == Aucune && i >= 0 && i < len(reglages.Actions):
-			ok, err := a.changerTouche(reglages.Actions[i].Nom)
+		case k.Speciale == Aucune && i >= 0 && i < len(a.r.ActionsDuJeu()):
+			ok, err := a.changerTouche(a.r.ActionsDuJeu()[i].Nom)
 			if err != nil {
 				return err
 			}
@@ -331,7 +330,7 @@ func (a *Application) ecranTouches() {
 	e := a.e
 	e.ClrScr()
 	a.titreReglages()
-	for i, act := range reglages.Actions {
+	for i, act := range a.r.ActionsDuJeu() {
 		e.GotoXY(3+(i/lignesTouches)*colTouches2, 7+i%lignesTouches)
 		e.Ecrire(fmt.Sprintf("%c   %-24s %c", 'a'+i, a.texte(langue.Cle("action."+act.Nom)), a.r.Touche(act.Nom)))
 	}

@@ -17,7 +17,10 @@ func TestCharger_Enregistrer(t *testing.T) {
 	r := ParDefaut()
 	r.Langue, r.Difficulte = "en", DifficultePerso
 	r.Perso = jeu.Difficulte{Apparitions: 75, Degats: 150, Nourriture: 100, Regeneration: 125}
+	r, _ = r.AvecTouche("avancer", 'w') // Remaster
+	r.Regles = ReglesOrigine
 	r, _ = r.AvecTouche("manger", 'x')
+	r.Regles = ReglesRemaster // les règles ne s'écrivent pas : relues par défaut
 	if err := r.Enregistrer(chemin); err != nil {
 		t.Fatal(err)
 	}
@@ -77,6 +80,7 @@ func TestDifficulteDeJeu(t *testing.T) {
 
 func TestTouches(t *testing.T) {
 	r := ParDefaut()
+	r.Regles = ReglesOrigine
 	if r.Touche("manger") != 'm' || !r.TouchesDOrigine() {
 		t.Fatal("touche d'origine attendue")
 	}
@@ -213,5 +217,42 @@ func TestRegles_imposees_jamais_ecrites(t *testing.T) {
 	lu := Charger(chemin)
 	if !lu.Remaster() || lu.Difficulte != DifficulteFacile {
 		t.Errorf("relu : règles %q, difficulté %q ; les règles ne s'écrivent pas, la difficulté du Remaster reste", lu.Regles, lu.Difficulte)
+	}
+}
+
+func TestTouches_remaster_a_part(t *testing.T) {
+	r := ParDefaut()
+	if r.Touche("avancer") != 'z' || r.Touche("manger") != 0 {
+		t.Fatal("Remaster : ZQSD par défaut, sans les commandes d'objets de l'original")
+	}
+	if a, ok := r.ActionDe('Z'); !ok || a != "avancer" {
+		t.Error("Remaster : la majuscule vaut la minuscule")
+	}
+	if _, ok := r.AvecTouche("reculer", 'Z'); ok {
+		t.Error("Remaster : « Z » est déjà « avancer »")
+	}
+	r, ok := r.AvecTouche("avancer", 'w')
+	if !ok || r.Touche("avancer") != 'w' || r.TouchesDOrigine() || r.Touches != nil {
+		t.Fatalf("touche du Remaster changée seule : %+v", r)
+	}
+	o := r
+	o.Regles = ReglesOrigine
+	if !o.TouchesDOrigine() || o.Touche("haut") != '8' {
+		t.Error("les touches de l'Origine 1986 ne bougent pas")
+	}
+	if r = r.SansTouchesChangees(); !r.TouchesDOrigine() {
+		t.Error("retour aux touches par défaut")
+	}
+}
+
+func TestCharger_touches_remaster_incoherentes(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "reglages.json")
+	brut := `{"langue":"fr","touches_remaster":{"avancer":"w","reculer":"W","agir":"x","inconnue":"k"}}`
+	if err := os.WriteFile(chemin, []byte(brut), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"agir": "x"} // « w » et « W » se confondent en Remaster
+	if r := Charger(chemin); !reflect.DeepEqual(r.TouchesRemaster, want) {
+		t.Errorf("touches %v, want %v", r.TouchesRemaster, want)
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
 	"github.com/Lelio88/moria/internal/rediffusion"
-	"github.com/Lelio88/moria/internal/reglages"
 )
 
 // Messages de la partie gérés par l'affichage (regles/05 §4.2).
@@ -36,6 +35,7 @@ const (
 
 // vuePartie affiche une partie et y traduit les touches.
 type vuePartie struct {
+	err     error // erreur d'écriture (réglages ouverts depuis la pause) : arrête la partie
 	a       *Application
 	p       *jeu.Partie
 	message []rune // ligne de messages (peut déborder sur la ligne 2)
@@ -95,6 +95,10 @@ func (v *vuePartie) toucher(k Touche) {
 		return
 	}
 	if v.toucherVue3D(k) {
+		return
+	}
+	if k.Speciale == Echap && v.a.r.Remaster() {
+		v.pause()
 		return
 	}
 	if d, ok := v.direction(k); ok {
@@ -159,6 +163,10 @@ func (v *vuePartie) agir(action string) {
 		}
 	case "aide":
 		v.aide()
+	case "avancer", "reculer", "pas_gauche", "pas_droite":
+		v.jouer(jeu.Deplacer(v.pas(action))) // le regard ne change pas
+	case "agir":
+		v.agirSurPlace()
 	case "fiche":
 		v.fiche()
 	case "scores":
@@ -174,6 +182,13 @@ func (v *vuePartie) agir(action string) {
 func (v *vuePartie) direction(k Touche) (jeu.Direction, bool) {
 	if d, ok := v.directionRelative(k); ok && v.enVue3D() {
 		return d, true
+	}
+	if v.a.r.Remaster() && k.Speciale == Aucune && v.p.Question() != jeu.AucuneQuestion {
+		// une direction demandée (lancer, baguette) : ZQSD, depuis le regard ; hors question,
+		// ZQSD passe par agir et ne tourne pas le regard
+		if a, ok := v.a.r.ActionDe(k.Car); ok && v.pas(a) != 0 {
+			return v.pas(a), true
+		}
 	}
 	r := v.a.r
 	switch {
@@ -404,11 +419,12 @@ func (v *vuePartie) barreEtat() {
 	e.ClrEol()
 }
 
-// aide reproduit 0x6249 : la liste des commandes.
+// aide reproduit 0x6249 : la liste des commandes. Le Remaster montre toujours ses propres
+// commandes, avec leurs touches actuelles.
 func (v *vuePartie) aide() {
 	e := v.a.e
 	e.ClrScr()
-	if !v.a.r.TouchesDOrigine() {
+	if !v.a.r.TouchesDOrigine() || v.a.r.Remaster() {
 		v.aideRemappee()
 		return
 	}
@@ -527,10 +543,15 @@ func (v *vuePartie) tableauDeChasse() {
 // commande avec sa touche actuelle, sur deux colonnes, puis les commandes Ctrl d'origine.
 func (v *vuePartie) aideRemappee() {
 	e := v.a.e
-	e.Ecrire(v.a.texte("aide.touches"))
+	titre := langue.Cle("aide.touches")
+	if v.a.r.Remaster() {
+		titre = "aide.touches_remaster"
+	}
+	e.Ecrire(v.a.texte(titre))
 	e.WriteLn()
 	e.WriteLn()
-	for i, a := range reglages.Actions {
+	actions := v.a.r.ActionsDuJeu()
+	for i, a := range actions {
 		e.GotoXY(2+(i%2)*40, 3+i/2)
 		touche := string(v.a.r.Touche(a.Nom)) + "   "
 		if a.Nom == "inventaire" { // « * » fait aussi l'inventaire, quelle que soit sa touche
@@ -538,7 +559,12 @@ func (v *vuePartie) aideRemappee() {
 		}
 		e.Ecrire(fmt.Sprintf("%s  %s", touche, v.a.texte(langue.Cle("action."+a.Nom))))
 	}
-	e.GotoXY(1, 4+(len(reglages.Actions)+1)/2)
+	e.GotoXY(1, 4+(len(actions)+1)/2)
+	if v.a.r.Remaster() { // les flèches et Échap, fixes
+		e.Ecrire(v.a.texte("aide.remaster_fixes"))
+		e.WriteLn()
+		e.WriteLn()
+	}
 	for n := msgAideCtrl; n <= msgAideDerniere-1; n++ {
 		v.a.msg(n)
 		e.WriteLn()

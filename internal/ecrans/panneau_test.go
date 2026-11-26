@@ -20,6 +20,7 @@ func vueDeTest(t *testing.T, k []Touche) (*vuePartie, *consoleDeTest) {
 	}
 	c := &consoleDeTest{touches: k}
 	a := NouvelleApplication(c, cat, filepath.Join(t.TempDir(), "scores.json"), func() uint32 { return 42 })
+	a.AvecRegles(reglages.ReglesOrigine) // une création sans race : l'Origine 1986
 	p := jeu.NouvellePartie(hasard.Nouveau(42), jeu.Creation{Nom: "Aragorn", Standard: true})
 	return &vuePartie{a: a, p: p, de: hasard.Nouveau(7)}, c
 }

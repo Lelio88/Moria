@@ -1,6 +1,11 @@
 package ecrans
 
-import "github.com/Lelio88/moria/internal/jeu"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Lelio88/moria/internal/jeu"
+)
 
 // Vue première personne : la fenêtre (ConsoleVue3D) la dessine par lancer de rayons à partir
 // des tuiles de l'écran, donc de ce que le joueur voit ; les écrans n'y ajoutent que le sens
@@ -8,11 +13,12 @@ import "github.com/Lelio88/moria/internal/jeu"
 //
 // Choix non évidents :
 //   - Le regard n'est qu'un état de l'affichage : la partie reçoit toujours des pas absolus
-//     (jeu.Deplacer). ↑ avance dans le sens du regard, ↓ recule sans se retourner, ← et →
-//     tournent sur place sans jouer de commande (tourner ne coûte pas de tour). Rediffusions
-//     et vérification sont donc inchangées.
-//   - Les touches de direction des réglages (2, 4, 6, 8 d'origine) restent absolues et
-//     orientent le regard ; une rediffusion oriente le regard sur chaque pas relu.
+//     (jeu.Deplacer). ↑ ou Z avance dans le sens du regard, ↓ ou S recule sans se retourner,
+//     Q et D font un pas de côté, ← et → tournent sur place sans jouer de commande (tourner
+//     ne coûte pas de tour). Une direction demandée (lancer, baguette) se donne de même.
+//     « agir » (E) prend l'escalier de la case ou entre au magasin ; Échap met en pause.
+//     Rediffusions et vérification sont donc inchangées ; une rediffusion oriente le regard
+//     sur chaque pas relu.
 //   - Le Remaster se joue toujours en première personne sur une console qui la dessine (la
 //     fenêtre) ; l'Origine 1986 jamais : ses flèches restent absolues, sur la carte.
 
@@ -96,5 +102,45 @@ func (v *vuePartie) vue3D() *Vue3D {
 	if !v.enVue3D() {
 		return nil
 	}
-	return &Vue3D{Regard: vecteursRegard[v.sens()], Niveau: v.p.Courant, Aide: v.a.texte("vue3d.aide")}
+	return &Vue3D{Regard: vecteursRegard[v.sens()], Niveau: v.p.Courant, Aide: v.aideVue3D()}
+}
+
+// pas : la direction absolue d'une action de déplacement du Remaster, depuis le regard
+// (0 si l'action n'en est pas une).
+func (v *vuePartie) pas(action string) jeu.Direction {
+	switch action {
+	case "avancer":
+		return v.sens()
+	case "reculer":
+		return opposee[v.sens()]
+	case "pas_gauche":
+		return aGauche[v.sens()]
+	case "pas_droite":
+		return aDroite[v.sens()]
+	}
+	return 0
+}
+
+// agirSurPlace : l'action de la case du héros (« agir », Remaster) : entrer au magasin,
+// descendre ou monter l'escalier. Ailleurs, rien.
+func (v *vuePartie) agirSurPlace() {
+	ici, etage := v.p.Joueur.Position, v.p.Etage()
+	switch {
+	case v.p.AuMagasin():
+		v.magasin()
+	case ici == etage.Descente && etage.AUneDescente():
+		v.jouer(jeu.Commande{Type: jeu.CmdDescendre})
+	case ici == etage.Montee:
+		v.jouer(jeu.Commande{Type: jeu.CmdMonter})
+	}
+}
+
+// aideVue3D : le rappel des commandes du Remaster, avec les touches actuelles (en
+// majuscules, comme sur un clavier).
+func (v *vuePartie) aideVue3D() string {
+	var k []any
+	for _, a := range []string{"avancer", "pas_gauche", "reculer", "pas_droite", "agir", "inventaire", "carte"} {
+		k = append(k, strings.ToUpper(string(v.a.r.Touche(a))))
+	}
+	return fmt.Sprintf(v.a.texte("vue3d.aide"), k...)
 }

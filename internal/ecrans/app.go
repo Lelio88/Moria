@@ -272,6 +272,9 @@ func (a *Application) partie(c jeu.Creation, graine, graineAffichage uint32, rec
 	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(graineAffichage), enreg: rec}
 	vp.boucle()
 	a.musique = Musique{Genre: MusiqueMenu}
+	if vp.err != nil {
+		return jeu.Fin{}, false, vp.err
+	}
 	fin, ok := p.Terminee()
 	if rec == nil {
 		return fin, ok, nil

@@ -18,6 +18,7 @@ func vue3DDeTest(t *testing.T) (*vuePartie, *consoleDeTest) {
 	t.Helper()
 	v, c := vueDeTest(t, nil)
 	v.a.console = console3D{c}
+	v.a.AvecRegles(reglages.ReglesRemaster)
 	return v, c
 }
 
@@ -82,12 +83,60 @@ func TestVue3D_commandes_relatives(t *testing.T) {
 	}
 }
 
-func TestVue3D_touches_absolues_orientent_le_regard(t *testing.T) {
+func TestVue3D_zqsd_depuis_le_regard(t *testing.T) {
+	tests := []struct {
+		name   string
+		k      rune
+		regard jeu.Direction
+		pas    jeu.Direction
+	}{
+		{name: "z_avance", k: 'z', regard: jeu.Droite, pas: jeu.Droite},
+		{name: "s_recule", k: 's', regard: jeu.Droite, pas: jeu.Gauche},
+		{name: "q_pas_a_gauche", k: 'q', regard: jeu.Haut, pas: jeu.Gauche},
+		{name: "d_pas_a_droite", k: 'd', regard: jeu.Bas, pas: jeu.Gauche},
+		{name: "majuscule", k: 'Z', regard: jeu.Haut, pas: jeu.Haut},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v, _ := vue3DDeTest(t)
+			v.regard = tt.regard
+			v.enreg = rediffusion.Nouvelle(0, 0, jeu.Creation{}, "")
+			v.toucher(Touche{Car: tt.k})
+			if joue := v.enreg.Commandes(); len(joue) != 1 || joue[0] != jeu.Deplacer(tt.pas) {
+				t.Errorf("commandes %v, attendu un pas %d", joue, tt.pas)
+			}
+			if v.regard != tt.regard {
+				t.Errorf("le regard ne change pas : %d", v.regard)
+			}
+		})
+	}
+}
+
+func TestVue3D_agir_prend_l_escalier(t *testing.T) {
 	v, _ := vue3DDeTest(t)
-	v.regard = jeu.Haut
-	v.toucher(Touche{Car: v.a.r.Touche("droite")})
-	if v.regard != jeu.Droite {
-		t.Errorf("regard %d après un pas à droite", v.regard)
+	v.p.Joueur.Position = v.p.Etage().Descente
+	v.enreg = rediffusion.Nouvelle(0, 0, jeu.Creation{}, "")
+	v.toucher(Touche{Car: 'e'})
+	if joue := v.enreg.Commandes(); len(joue) != 1 || joue[0].Type != jeu.CmdDescendre {
+		t.Errorf("sur la descente, « e » descend : %v", joue)
+	}
+	v.enreg = rediffusion.Nouvelle(0, 0, jeu.Creation{}, "")
+	v.p.Joueur.Position = jeu.Position{Y: 2, X: 2}
+	if v.p.Joueur.Position == v.p.Etage().Montee || v.p.Joueur.Position == v.p.Etage().Descente {
+		t.Skip("case d'essai sur un escalier")
+	}
+	v.toucher(Touche{Car: 'e'})
+	if joue := v.enreg.Commandes(); len(joue) != 0 {
+		t.Errorf("ailleurs, « e » ne joue rien : %v", joue)
+	}
+}
+
+func TestVue3D_echap_ouvre_la_pause(t *testing.T) {
+	v, c := vue3DDeTest(t)
+	c.touches = touches("1")
+	v.toucher(Touche{Speciale: Echap})
+	if !c.vu("Pause") || !c.vu("4   Abandonner la partie") {
+		t.Error("Échap ouvre le menu de pause")
 	}
 }
 
