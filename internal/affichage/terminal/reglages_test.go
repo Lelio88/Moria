@@ -127,3 +127,27 @@ func TestReglages_table_illisible_ne_change_pas_la_difficulte(t *testing.T) {
 		t.Fatalf("la difficulté ne devait pas changer : %+v", r)
 	}
 }
+
+func TestAnglais_manuel_et_articles(t *testing.T) {
+	dir := t.TempDir()
+	c := lancerAvecReglages(t, dir, "en", touches("EfF"))
+	if !c.vu("THE PERFECT KNIGHT'S MANUAL") {
+		t.Fatal("manuel anglais absent")
+	}
+	cat, err := langue.Charger("en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := NouvelleApplication(&consoleDeTest{}, cat, filepath.Join(dir, "s.json"), func() uint32 { return 1 })
+	tests := []struct {
+		espece int
+		want   string
+	}{
+		{19, " an Orc"}, {20, " a Rat"}, {1, " an Air"}, {35, " Morgoth"}, {2, " a Spider"},
+	}
+	for _, tt := range tests {
+		if got := a.nomMonstre(tt.espece); got != tt.want {
+			t.Errorf("nomMonstre(%d) = %q, want %q", tt.espece, got, tt.want)
+		}
+	}
+}

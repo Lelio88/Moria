@@ -50,9 +50,14 @@ func (a *Application) texteCause(c jeu.Cause, mode int) string {
 }
 
 // nomMonstre reproduit 0x499 (article indéfini) : « un Orc », « une Araignée », « l'Air »,
-// « Morgoth » (regles/05 §5.1).
+// « Morgoth » (regles/05 §5.1). Une langue peut imposer l'article d'une espèce par la clé
+// article_indefini.N (« an Orc » : le genre et l'élision du français n'y disent rien).
 func (a *Application) nomMonstre(i int) string {
-	return a.texte(articleIndefini(i)) + a.texte(langue.Nom("monstre", i))
+	article := articleIndefini(i)
+	if k := langue.Nom("article_indefini", i); a.cat.Existe(k) {
+		article = k
+	}
+	return a.texte(article) + a.texte(langue.Nom("monstre", i))
 }
 
 func articleIndefini(i int) langue.Cle {
@@ -61,7 +66,7 @@ func articleIndefini(i int) langue.Cle {
 	case f.Unique:
 		return "article.unique"
 	case f.Symbole == 'a':
-		return "article.elide"
+		return "article.elide_indefini"
 	case strings.ContainsRune("ACFs", f.Symbole):
 		return "article.une"
 	}

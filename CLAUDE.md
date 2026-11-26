@@ -85,5 +85,5 @@ pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop      
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : V1 complète en terminal : objets (24 potions, 24 parchemins, 22 baguettes, anneaux, amulettes, marchand), monstres (apparitions, uniques, IA, combats, XP), réglages de langue.
-- **Focus immédiat** : jouer la V1 pour repérer les écarts restants ; puis remappage des touches, difficulté, traduction anglaise complète, affichage Ebitengine.
+- **Dernier focus** : réglages du remaster complets : difficulté (préréglages et personnalisée, une table de scores par difficulté), remappage des touches, traduction anglaise complète (manuel compris).
+- **Focus immédiat** : jouer la V1 pour repérer les écarts restants avec l'original ; puis l'affichage Ebitengine.

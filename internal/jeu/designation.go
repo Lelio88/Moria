@@ -38,7 +38,7 @@ func (p *Partie) designerAvec(o *Objet, pluriel bool) {
 		p.msg(msgRation)
 		d.s()
 		p.msg(msgAlimentaire)
-		d.s()
+		d.sAccord()
 	case CatArmure, CatArme:
 		d.equipable()
 	case CatPotion, CatParchemin:
@@ -64,10 +64,28 @@ type designation struct {
 }
 
 // s reproduit la sous-procédure 0x5527 : le « s » du pluriel (toujours pour une arme en pile).
-func (d designation) s() {
+func (d designation) s() { d.marquePluriel("objet.s") }
+
+// sAccord est le même « s » posé après un adjectif : le français l'accorde, l'anglais non
+// (objet.s_accord vide). Seule la clé diffère de s.
+func (d designation) sAccord() { d.marquePluriel("objet.s_accord") }
+
+func (d designation) marquePluriel(cle langue.Cle) {
 	if d.pluriel || (d.o.Categorie == CatArme && d.o.Quantite > 1) {
-		d.p.texte("objet.s")
+		d.p.texte(cle)
 	}
+}
+
+// apparence écrit l'apparence d'un objet non identifié (couleur, matière, bois) entre
+// objet.apparence_ouvre et objet.apparence_ferme : rien en français (« une potion rouge »),
+// des parenthèses en anglais (« a potion (red) »), l'adjectif ne pouvant y précéder le nom.
+func (d designation) apparence(k langue.Cle, accord bool) {
+	d.p.texte("objet.apparence_ouvre")
+	d.p.texte(k)
+	if accord {
+		d.sAccord()
+	}
+	d.p.texte("objet.apparence_ferme")
 }
 
 func (d designation) quantiteOu(article langue.Cle) {
@@ -136,7 +154,7 @@ func (d designation) potionOuParchemin() {
 		// Correction de regles/06 O1 : l'accord des parchemins visait 3 et 9 au lieu
 		// des adjectifs « topographique » (4) et « vierge » (16).
 		if (potion && o.Type >= 6 && o.Type <= 13) || (!potion && (o.Type == 4 || o.Type == 16)) {
-			d.s()
+			d.sAccord()
 		}
 		if potion {
 			d.couleur(false)
@@ -146,7 +164,7 @@ func (d designation) potionOuParchemin() {
 		if potion {
 			p.texte("objet.e")
 		}
-		d.s()
+		d.sAccord()
 		p.texte("espace")
 		p.brut(nomDonne)
 		if potion {
@@ -154,13 +172,12 @@ func (d designation) potionOuParchemin() {
 		}
 	case !potion:
 		p.msg(msgIntitule)
-		d.s()
+		d.sAccord()
 		p.texte("espace")
 		p.ecritures = append(p.ecritures, Ecriture{Type: EcrTitre, Nombre: o.Type})
 	default:
 		p.texte("espace")
-		p.texte(langue.Nom("couleur", p.ident.couleur[o.Type]))
-		d.s()
+		d.apparence(langue.Nom("couleur", p.ident.couleur[o.Type]), true)
 	}
 }
 
@@ -169,7 +186,7 @@ func (d designation) couleur(avecPluriel bool) {
 	d.p.texte("objet.parenthese")
 	d.p.texte(langue.Nom("couleur", d.p.ident.couleur[d.o.Type]))
 	if avecPluriel {
-		d.s()
+		d.sAccord()
 	}
 	d.p.texte("objet.parenthese_seule")
 }
@@ -198,7 +215,7 @@ func (d designation) anneau() {
 		p.brut(p.ident.renomme[CatAnneau][o.Type])
 		d.entreParentheses(matiere)
 	default:
-		p.texte(matiere)
+		d.apparence(matiere, false)
 	}
 	for k := 1; k <= p.Joueur.Doigts; k++ {
 		if p.equipement.Anneaux[k] == o {
@@ -229,7 +246,7 @@ func (d designation) baguette() {
 		p.brut(p.ident.renomme[CatBaguette][o.Type])
 		d.entreParentheses(bois)
 	default:
-		p.texte(bois)
+		d.apparence(bois, false)
 	}
 }
 

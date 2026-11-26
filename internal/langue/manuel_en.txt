@@ -1,0 +1,323 @@
+☼
+
+      ╔═════════════════════════════════╗
+      ║                                 ║
+      ║   THE PERFECT KNIGHT'S MANUAL   ║
+      ║                                 ║
+      ╚═════════════════════════════════╝
+
+                          ─── Drawn from the thoughts of the wizard AJM ───
+
+
+
+
+YOU :    Handsome, tall, strong, would-be Schwarzenegger, future Rambo XII,
+■■■■■■   in short the perfect idiot ...
+         For the ladies, the picture is no brighter ... A little
+         whiny, a gorgeous curvy blonde picking up guys to
+         stay in shape, in short LIBERATED.
+
+
+      ┌─────────────────────────────────────────────────┐
+      │ TO AVOID THIS MASSACRE PRESS (control)S         │
+      ╘═════════════════════════════════════════════════╛
+
+
+If you have not made up your mind yet, read the comments that follow.
+
+AIM OF THE GAME :
+■■■■■■■■■■■■■■■■■
+
+Gather as many bags of gold as you can and bring them out of the dungeon.
+MORIA has 15 levels of galleries, each with a door going down and a door
+going up. Unfortunately, the door that leads out into the open air
+(the door going up on level 1) is only visible if you hold the
+SILMARIL, which lies on level 12 ‼!
+
+
+ASSESSING YOUR CHARACTER :
+■■■■■■■■■■■■■■■■■■■■■■■■■■
+
+You have hit points, strength points and experience points, which work
+as follows :
+
+
+
+
+
+ a)HIT points are given as (a/b), where a is your number of
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ points and b, the maximum you can reach. When a monster
+   hits you, it takes hit points away. Having 0 hit points means you
+   are dead... As you move through the labyrinth, you get hit points
+   back, you recover your health, even if you are going round in
+   circles !!
+
+ b)STRENGTH points are given as (a/b), where a is your number of
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ strength points and b, the maximum you can reach.
+   The more strength points you have, the harder you hit monsters. Only
+   Barrow-wights and Nazgûl can take strength points away from you.
+   Lack of food also makes your strength points drop until the
+   deficiency is gone, i.e. until you have eaten.
+
+ c)EXPERIENCE points are given as (b/a) ...BUG...
+   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                 , where a is your
+   current total of experience points and b, your experience level.
+   Experience levels go up in steps.
+   Killing a monster gives experience points and, the higher your
+   experience level, the more easily you kill monsters.
+
+Monsters also have the three scales of life, strength and experience.
+
+
+WHAT YOU CAN DO :
+■■■■■■■■■■■■■■■■■
+
+The actions you are allowed are :
+  a) walking. The movement keys are :
+
+                                To go towards the
+                                top of the screen : 8
+                                                    ~
+                         To go towards the                To go towards the
+                         left of the screen : 4       6 : right of the screen
+                                              ~       ~
+                                To go towards the
+                                bottom of the screen : 2
+                                                       ~
+     Use the numeric keypad.
+
+     Note : when the master of Moria shows you "--more--", he is asking
+            you to press the space bar.
+
+  b) killing a monster, which you do by trying to walk onto the square
+     where it stands. The message "You hit the monster"
+                              or "You miss the monster" then appears at the
+                              top of the screen.
+     The higher your experience level compared with the monster's
+     ... the less often you will miss it.
+
+  c) picking up objects is done by walking over them.
+     The symbols used are the following :    ↔ for armour
+                                                = ↔ for a weapon
+                                                : ↔ for food
+                                                ¡ ↔ for a potion
+                                                ? ↔ for a scroll
+                                                $ ↔ for gold
+                                                / ↔ for a wand
+                                                ° ↔ for a ring
+                                                æ ↔ for a cube of force
+                                                ☼ ↔ for the Silmaril
+
+     These objects are put in your pack and marked with a letter.
+     When you pick up an object a message such as this one appears :
+     "You found a globe of invulnerability ".
+
+  d) dropping an object is done by typing "a" followed by the letter of
+     the object you want to drop. A confirmation message then appears,
+     such as "You drop a club".
+
+
+  e) drinking a potion is done by typing "b" followed by the letter of the
+     potion you want to drink. At first, you do not know what effect the
+     potion will have on you ; indeed, when you find one, the only
+     message that appears is such as "You found a potion (red)".
+     Potions are scattered throughout Moria (left there by poor
+     knights who died heroically, the last remains of their passing ──the
+     corpses being the staple dish of some monsters ──)
+     Example : the potion of Wall Passing .
+
+     When you drink a potion without knowing its effect, a message
+     appears then the question "What do you call it? ". From that
+     moment on, you will always recognise that potion.
+     It is possible to know the effect of a potion without drinking it ...
+
+  f) eating is done by pressing "m". The message that appears tells you the
+     quality of the food. It affects how well it works.
+
+  g) putting on armour. Each type of armour has an initial efficiency
+     given by a number from 1 to 6. But some armours are
+     enchanted, that is to say they work better than their initial
+     value, or bewitched, that is to say they work worse than
+     their initial efficiency.
+     The efficiency of the armour is also called the armour class. It is
+     shown at the bottom of the screen.
+     Identifying an armour will give you its class.
+
+     Putting on an armour identifies it.
+
+     The armours are : leather armour, which is initially +1
+                       ~~~~~~~~~~~~~~
+                       studded leather armour, which is initially +2
+                       ~~~~~~~~~~~~~~~~~~~~~~
+                       chain mail, which is initially +3
+                       ~~~~~~~~~~
+                       iron armour, which is initially +4
+                       ~~~~~~~~~~~
+                       the steel cuirass, which is initially +5
+                       ~~~~~~~~~~~~~~~~~
+                       Mithril armour, which is initially +6
+                       ~~~~~~~~~~~~~~
+
+  h) taking off armour
+
+
+
+
+
+
+  i) wielding a weapon
+     The weapons are : The dagger
+                       The elven dagger
+                       The poniard
+                       The club
+                       The axe
+                       The spear
+                       The scimitar
+                       Thor's hammer
+                       The sabre
+                       The sword
+                       The two-handed sword ( no shield then )
+                       The ice sword
+                       The vampiric sword
+                       The elven sword.
+
+     Weapons, like armours, have an efficiency called the weapon class.
+
+  j) reading a scroll is done by pressing "l". The master of Moria then
+     asks you the question : "Which scroll do you want to read? ", the
+     answer being the letter of the scroll you want to read.
+
+     Example : The scroll of destruction  ...
+
+  k) taking inventory tells you what you are lugging around in your
+     pack. Just press "i". Your strength affects the number of objects
+     you can carry.
+
+  l) renaming a scroll or a potion
+
+Note : along the way, you can see this manual by typing
+          (control) H .
+           To get the list of commands, you will then have to press ?
+                                                ───────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+THE OTHERS :
+■■■■■■■■■■■■
+
+Bats
+    Killing a Bat gives 1 experience point.
+
+Spiders
+    Killing a Spider gives 1 experience point.
+
+Rats
+    Killing a Rat gives 1 experience point.
+
+Snakes
+    Killing a Snake gives 2 experience points.
+
+Wolves
+    Killing a Wolf gives 2 experience points.
+
+The eYes
+    Killing one of the many eYes of Sauron gives 5 experience points.
+
+
+
+
+Orcs are large, timid and nervous aquatic beasts. You will
+    often come across them in the marshes, but also in the labyrinth,
+    looking for some food. They are only carnivorous in
+    cases of great despair
+    Killing an Orc gives 3 experience points.
+
+Trolls, stocky fellows, a little simple-minded, brutish,
+    Killing a Troll gives 10 experience points.
+
+Mewlips
+    Killing a Mewlip gives 10 experience points.
+
+Huorns are the last representatives of the race of the great
+           trees of the East Indies. They are still steeped in
+    the Zen philosophy which taught them that they were nothing.
+    That is why they do not move, unless you disturb them in
+    their meditation.
+    I have lately been told of an aggressive species that attacks
+    men. Probably a degeneration due to the damp.
+    Killing a Huorn gives 30 experience points.
+
+
+
+
+Barrow-wights, or barrow-wightes in Old English, appear on level 5 and
+            follow you faithfully down to level 12. They take
+    hit points away from you . From a biological point of view, barrow-
+    wights are rather shapeless larvae, quite slimy and clumsy. They are
+    nevertheless birds, which some monsters occasionally use as mounts.
+    They moult at about three months of age to give the famous
+    Nazgûl.
+    Killing a Barrow-wight gives 30 experience points.
+
+Dragons are rather unpleasant animals to meet. They take
+            up to n hit points away from you with each blow. I met a valiant
+    knight (whose name I shall not mention here) who managed to tame
+    one by hitting it on the head with the flat of his sword.
+    Personally, I still have not managed it.
+    Killing a Dragon gives 30 experience points.
+
+The Nazgûl are barrow-wights that have grown up (also called in oral
+            tradition Great Barrow-wights). Of an aggressive temper, they
+    suck your blood . Their flying power is quite impressive and
+    they sometimes manage to knock you down by diving at you.
+    Killing a Nazgûl gives 40 experience points.
+
+
+
+Sphinxes : Answering their question correctly
+           earns you 40 experience points .
+
+Fairies : Some are kind, some are wicked ...
+          Either way, they relieve you of one item in your pack.
+    Friendly fairies take a poisoned potion or a bewitched weapon off
+    your hands, etc ... Less friendly fairies, sometimes
+    called witches, prefer your Mithril armour, or even your
+    potion of experience.
+    They vanish as soon as their good or evil deed is done.
+    In fact the only problem when facing a fairy is that you never know
+    whether she is kind or wicked...
+    Killing a Fairy gives 15 experience points. What is more, if you kill a
+    friendly fairy, she forgives you and with her last breath gives you
+    an object. A witch, on the other hand, will leave you a cursed object.
+
+Thieves
+    Killing a Thief gives 30 experience points. By searching his
+    corpse a little, you should be able to find some gold.
+
+The elven dWarf : Bastard of an elf and a dwarf , he will offer you
+                  advantageous trades of objects .
+
+
+Sauron : Bearded, twisted, leaning on a gnarled cane that he pinched
+         from a witch when he was young, is a God.
+    Even looking at him has a strongly negative effect on your hit points.
+    If some have thought they killed him, it is because they forgot that he
+    comes back to life regularly. He wanders between levels 10 and 12 where
+    he finds a damp that soothes his toothache.
+    When Sauron vanishes before your eyes, he leaves you 50
+    experience points.
+
+There are many other monsters still to discover in the labyrinth of
+Moria . Not all monsters are necessarily bad ( Some, like
+Morgoth ─ Ω ─ who owns a Silmaril , will leave it to you ) .
+

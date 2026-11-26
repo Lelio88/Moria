@@ -59,3 +59,24 @@ func TestLire_lignes_mal_formees(t *testing.T) {
 		})
 	}
 }
+
+// Toute clé française a sa traduction anglaise : rien ne retombe sur le français en jeu.
+func TestAnglais_complet(t *testing.T) {
+	fr, err := Charger("fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	brut, err := fichiers.ReadFile("en.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	en := &Catalogue{textes: map[Cle]string{}}
+	if err := en.lire("en.txt", brut); err != nil {
+		t.Fatal(err)
+	}
+	for k := range fr.textes {
+		if !en.Existe(k) {
+			t.Errorf("clé %q sans traduction anglaise", k)
+		}
+	}
+}
