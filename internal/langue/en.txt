@@ -758,11 +758,9 @@ classe.3.talent "Thrifty magic: one time in three, a wand uses no charge."
 classe.4 "Thief"
 classe.4.stats "+2 Dexterity; dagger in hand, 50 gold pieces"
 classe.4.talent "Stealth: distant monsters often lose track of you."
-reglages.regles "Rules"
 reglages.musique "Music"
 reglages.bruitages "Sound effects"
 regles.remaster "Remaster"
-regles.origine "Original 1986"
 # Window inventory screen.
 inventaire.titre "Inventory"
 inventaire.sol "Drop on the floor"
@@ -807,4 +805,4 @@ rediff.fin.interrompue "End of replay: the game had been interrupted."
 rediff.fin.non_conforme "End of replay: the stated result does not match."
 
 # Vue première personne
-vue3d.aide "Tab: map   ↑ forward   ↓ back   ← → turn"
+vue3d.aide "↑ forward   ↓ back   ← → turn"

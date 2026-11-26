@@ -30,9 +30,13 @@ func delais(n int) []Touche { return make([]Touche, n) }
 // jour : date fixe des tests.
 var jour = time.Date(2026, 11, 26, 14, 3, 5, 0, time.Local)
 
-// lancerAvecRediffusions : le jeu avec rediffusions et défi dans dir, règles d'origine pour
-// les parties ordinaires (le défi impose les siennes).
+// lancerAvecRediffusions : le jeu avec rediffusions et défi dans dir, en Origine 1986.
 func lancerAvecRediffusions(t *testing.T, dir string, k []Touche) *consoleDeTest {
+	t.Helper()
+	return lancerRediffusionsRegles(t, dir, reglages.ReglesOrigine, k)
+}
+
+func lancerRediffusionsRegles(t *testing.T, dir, regles string, k []Touche) *consoleDeTest {
 	t.Helper()
 	cat, err := langue.Charger("fr")
 	if err != nil {
@@ -40,7 +44,7 @@ func lancerAvecRediffusions(t *testing.T, dir string, k []Touche) *consoleDeTest
 	}
 	c := &consoleDeTest{touches: k}
 	app := NouvelleApplication(c, cat, filepath.Join(dir, "scores.json"), func() uint32 { return 42 })
-	app.r.Regles = reglages.ReglesOrigine
+	app.AvecRegles(regles)
 	app.AvecRediffusions(filepath.Join(dir, "rediffusions"), filepath.Join(dir, "defis.json"),
 		func() time.Time { return jour })
 	if err := app.Lancer(); err != nil {
@@ -63,7 +67,7 @@ func partieCourte(nom string, standard bool) []Touche {
 func TestMenu_defi_et_rediffusions(t *testing.T) {
 	c := lancerAvecRediffusions(t, t.TempDir(), touches("F"))
 	for _, texte := range []string{"Défi du jour                        --->  entrez D",
-		"Voir les rediffusions               --->  entrez V", "Crédits"} {
+		"Voir les rediffusions               --->  entrez V"} {
 		if !c.vu(texte) {
 			t.Errorf("menu sans %q", texte)
 		}
@@ -179,8 +183,10 @@ func TestDefi_premier_essai_note_puis_entrainement(t *testing.T) {
 	c := lancerAvecRediffusions(t, dir, k)
 
 	d := defi.Du(jour)
-	heros := "Héros imposé : " + c.texteRaceClasse(t, d)
-	for _, texte := range []string{"Défi du jour : 2026-11-26", heros,
+	if c.vu("Héros imposé") {
+		t.Error("en Origine 1986, le héros du défi n'a ni race ni classe")
+	}
+	for _, texte := range []string{"Défi du jour : 2026-11-26",
 		"Votre premier essai d'aujourd'hui sera noté", "Essai noté : il figure au journal des défis.",
 		"Essai noté : Sam  mort de lassitude au niveau 1", "Entraînement : cet essai n'est pas noté."} {
 		if !c.vu(texte) {
@@ -231,4 +237,37 @@ func (c *consoleDeTest) texteRaceClasse(t *testing.T, d defi.Defi) string {
 	}
 	a := &Application{cat: cat}
 	return a.raceEtClasse(d.Race, d.Classe)
+}
+
+func TestDefi_remaster_heros_impose_et_rediffusions_separees(t *testing.T) {
+	dir := t.TempDir()
+	lancerAvecRediffusions(t, dir, append(touches("dj"), append(partieCourte("Sam", false), touches("fF")...)...))
+	var k []Touche
+	k = append(k, touches("d")...)
+	k = append(k, touches("j")...)
+	k = append(k, partieCourte("Rosie", false)...)
+	k = append(k, touches("f")...)
+	k = append(k, touches("v")...)
+	k = append(k, Touche{Speciale: Echap}, Touche{Car: 'F'})
+	c := lancerRediffusionsRegles(t, dir+"-remaster", reglages.ReglesRemaster, k)
+	if !c.vu("Héros imposé : " + c.texteRaceClasse(t, defi.Du(jour))) {
+		t.Error("en Remaster, le défi impose race et classe")
+	}
+	fiches, err := rediffusion.Dossier(filepath.Join(dir+"-remaster", "rediffusions")).Lister()
+	if err != nil || len(fiches) != 1 || !fiches[0].Creation().Remaster() {
+		t.Fatalf("rediffusion du défi Remaster %+v (%v)", fiches, err)
+	}
+	origine, err := rediffusion.Dossier(filepath.Join(dir, "rediffusions")).Lister()
+	if err != nil || len(origine) != 1 || origine[0].Creation().Remaster() {
+		t.Fatalf("rediffusion du défi Origine %+v (%v)", origine, err)
+	}
+}
+
+func TestRediffusions_listees_dans_les_regles_de_la_seance(t *testing.T) {
+	dir := t.TempDir()
+	lancerAvecRediffusions(t, dir, append(touches("dj"), append(partieCourte("Sam", false), touches("fF")...)...))
+	c := lancerRediffusionsRegles(t, dir, reglages.ReglesRemaster, append(touches("v"), Touche{Speciale: Echap}, Touche{Car: 'F'}))
+	if c.vu("Sam") {
+		t.Error("le Remaster ne liste pas les parties de l'Origine 1986")
+	}
 }

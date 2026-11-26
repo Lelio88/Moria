@@ -90,7 +90,7 @@ func TestRendu_volumes(t *testing.T) {
 
 func TestCredits_depuis_le_menu(t *testing.T) {
 	dir := t.TempDir()
-	c := lancerAvecReglages(t, dir, "fr", touches("c F"))
+	c := lancerReglagesRemaster(t, dir, touches("c F"))
 	if !c.vu("CRÉDITS") || !c.vu("Fantasy Musica (CC-BY-SA 4.0)") || !c.vu("Crédits") {
 		t.Fatal("crédits introuvables depuis le menu")
 	}

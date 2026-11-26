@@ -92,7 +92,7 @@ func (a *Application) afficherScores(surligne int) {
 	if a.r.Remaster() {
 		precisions = append(precisions, a.texte("regles.remaster"))
 	}
-	if a.r.Difficulte != reglages.DifficulteOrigine {
+	if a.r.Remaster() && a.r.Difficulte != reglages.DifficulteOrigine {
 		precisions = append(precisions, a.texte(langue.Cle("difficulte."+a.r.Difficulte)))
 	}
 	if len(precisions) > 0 {

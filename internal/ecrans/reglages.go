@@ -18,95 +18,78 @@ const (
 	colTouches2      = 42
 )
 
-// reglages affiche le menu des réglages du remaster : langue, difficulté, touches,
-// affichage, détails, animations, filtre cathodique, règles, volumes de la musique et des
-// bruitages (9 et 0). Chaque choix est enregistré tout de
-// suite ; il s'applique aussitôt, sauf l'affichage, choisi au lancement du programme.
+// reglageMenu : une ligne du menu des réglages, son libellé, sa valeur et ce qu'elle fait.
+type reglageMenu struct {
+	libelle, valeur string
+	regler          func() error
+}
+
+// reglages affiche le menu des réglages. En Remaster : langue, difficulté, touches,
+// affichage, détails, animations, filtre cathodique, volumes de la musique et des
+// bruitages. En Origine 1986, le jeu de 1986 sans ajout : touches et affichage seulement.
+// Chaque choix est enregistré tout de suite ; il s'applique aussitôt, sauf l'affichage,
+// choisi au lancement du programme.
 func (a *Application) reglages() error {
 	for !a.quitter {
 		e := a.e
 		e.ClrScr()
 		a.titreReglages()
-		touches := a.texte("reglages.touches_origine")
-		if !a.r.TouchesDOrigine() {
-			touches = a.texte("reglages.touches_modifiees")
-		}
-		lignes := [][2]string{
-			{a.texte("reglages.langue"), a.texte("langue.nom")},
-			{a.texte("reglages.difficulte"), a.texte(langue.Cle("difficulte." + a.r.Difficulte))},
-			{a.texte("reglages.touches"), touches},
-			{a.texte("reglages.affichage"), a.texte(langue.Cle("affichage." + a.r.Affichage))},
-			{a.texte("reglages.details"), a.texte(cleOuiNon(a.r.Details))},
-			{a.texte("reglages.animations"), a.texte(langue.Cle("animations." + a.r.Animations))},
-			{a.texte("reglages.cathodique"), a.texte(cleOuiNon(a.r.Cathodique))},
-			{a.texte("reglages.regles"), a.texte(langue.Cle("regles." + a.r.Regles))},
-			{a.texte("reglages.musique"), fmt.Sprintf("%d %%", a.r.VolumeMusique)},
-			{a.texte("reglages.bruitages"), fmt.Sprintf("%d %%", a.r.VolumeBruitages)},
-		}
+		lignes := a.lignesReglages()
 		for i, l := range lignes {
-			e.GotoXY(colReglages, 7+i+i/2) // dix réglages, par paires, au-dessus de la ligne d'aide
-			e.Ecrire(fmt.Sprintf("%d   %-14s: %s", (i+1)%10, l[0], l[1]))
+			e.GotoXY(colReglages, 7+i+i/2) // par paires, au-dessus de la ligne d'aide
+			e.Ecrire(fmt.Sprintf("%d   %-14s: %s", (i+1)%10, l.libelle, l.valeur))
 		}
 		a.aideReglages("reglages.aide")
-		var err error
-		switch a.touche().Car {
-		case '1':
-			err = a.reglerLangue()
-		case '2':
-			err = a.reglerDifficulte()
-		case '3':
-			err = a.reglerTouches()
-		case '4':
-			err = a.reglerAffichage()
-		case '5': // bascule : infos détaillées du panneau de la fenêtre
-			r := a.r
-			r.Details = !r.Details
-			err = a.enregistrer(r)
-		case '6': // les niveaux d'animation, l'un après l'autre
-			r := a.r
-			r.Animations = suivant(reglages.NiveauxAnimations, r.Animations)
-			err = a.enregistrer(r)
-		case '7':
-			r := a.r
-			r.Cathodique = !r.Cathodique
-			err = a.enregistrer(r)
-		case '8':
-			err = a.basculerRegles()
-		case '9':
-			r := a.r
-			r.VolumeMusique = reglages.VolumeSuivant(r.VolumeMusique)
-			err = a.enregistrer(r)
-		case '0':
-			r := a.r
-			r.VolumeBruitages = reglages.VolumeSuivant(r.VolumeBruitages)
-			err = a.enregistrer(r)
-		default:
+		k := a.touche()
+		i := int(k.Car - '1')
+		if k.Car == '0' {
+			i = 9
+		}
+		if k.Speciale != Aucune || i < 0 || i >= len(lignes) {
 			return nil
 		}
-		if err != nil {
+		if err := lignes[i].regler(); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// basculerRegles passe de Remaster à Origine 1986 et inversement ; comme pour la
-// difficulté, la table des scores des nouvelles règles est lue d'abord.
-func (a *Application) basculerRegles() error {
-	r := a.r
-	r.Regles = reglages.ReglesOrigine
+// lignesReglages : les réglages proposés dans les règles de la séance.
+func (a *Application) lignesReglages() []reglageMenu {
+	touches := a.texte("reglages.touches_origine")
+	if !a.r.TouchesDOrigine() {
+		touches = a.texte("reglages.touches_modifiees")
+	}
+	lTouches := reglageMenu{a.texte("reglages.touches"), touches, a.reglerTouches}
+	lAffichage := reglageMenu{a.texte("reglages.affichage"), a.texte(langue.Cle("affichage." + a.r.Affichage)),
+		a.reglerAffichage}
 	if !a.r.Remaster() {
-		r.Regles = reglages.ReglesRemaster
+		return []reglageMenu{lTouches, lAffichage}
 	}
-	t, err := scores.Charger(scores.CheminPour(a.chemin, r.CodeScores()))
-	if err != nil {
-		a.aideReglages("reglages.scores_illisibles")
-		a.e.GotoXY(65, Lignes)
-		a.encore()
-		return nil
+	basculer := func(f func(*reglages.Reglages)) func() error {
+		return func() error {
+			r := a.r
+			f(&r)
+			return a.enregistrer(r)
+		}
 	}
-	a.table = t
-	return a.enregistrer(r)
+	return []reglageMenu{
+		{a.texte("reglages.langue"), a.texte("langue.nom"), a.reglerLangue},
+		{a.texte("reglages.difficulte"), a.texte(langue.Cle("difficulte." + a.r.Difficulte)), a.reglerDifficulte},
+		lTouches,
+		lAffichage,
+		{a.texte("reglages.details"), a.texte(cleOuiNon(a.r.Details)),
+			basculer(func(r *reglages.Reglages) { r.Details = !r.Details })},
+		{a.texte("reglages.animations"), a.texte(langue.Cle("animations." + a.r.Animations)),
+			basculer(func(r *reglages.Reglages) { r.Animations = suivant(reglages.NiveauxAnimations, r.Animations) })},
+		{a.texte("reglages.cathodique"), a.texte(cleOuiNon(a.r.Cathodique)),
+			basculer(func(r *reglages.Reglages) { r.Cathodique = !r.Cathodique })},
+		{a.texte("reglages.musique"), fmt.Sprintf("%d %%", a.r.VolumeMusique),
+			basculer(func(r *reglages.Reglages) { r.VolumeMusique = reglages.VolumeSuivant(r.VolumeMusique) })},
+		{a.texte("reglages.bruitages"), fmt.Sprintf("%d %%", a.r.VolumeBruitages),
+			basculer(func(r *reglages.Reglages) { r.VolumeBruitages = reglages.VolumeSuivant(r.VolumeBruitages) })},
+	}
 }
 
 // suivant : le code qui suit c dans codes, en revenant au premier.

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/rediffusion"
+	"github.com/Lelio88/moria/internal/reglages"
 )
 
 // console3D : la console de test, qui sait en plus dessiner la vue première personne.
@@ -20,9 +21,8 @@ func vue3DDeTest(t *testing.T) (*vuePartie, *consoleDeTest) {
 	return v, c
 }
 
-func TestVue3D_tab_bascule_seulement_si_la_console_la_dessine(t *testing.T) {
+func TestVue3D_remaster_toujours_en_premiere_personne(t *testing.T) {
 	v, _ := vue3DDeTest(t)
-	v.toucher(Touche{Speciale: Tabulation})
 	v.redessiner()
 	pn := v.a.e.Panneau()
 	if pn.Vue3D == nil || pn.Vue3D.Regard != (Point{Y: -1}) || pn.Vue3D.Niveau != 1 || pn.Vue3D.Aide == "" {
@@ -30,12 +30,17 @@ func TestVue3D_tab_bascule_seulement_si_la_console_la_dessine(t *testing.T) {
 	}
 	v.toucher(Touche{Speciale: Tabulation})
 	v.redessiner()
-	if v.a.e.Panneau().Vue3D != nil {
-		t.Error("Tab revient à la carte")
+	if v.a.e.Panneau().Vue3D == nil {
+		t.Error("Tab ne ramène plus à la carte : le Remaster est en première personne")
 	}
 
+	origine, _ := vue3DDeTest(t)
+	origine.a.AvecRegles(reglages.ReglesOrigine)
+	origine.redessiner()
+	if origine.a.e.Panneau().Vue3D != nil {
+		t.Error("l'Origine 1986 se joue sur la carte")
+	}
 	terminal, _ := vueDeTest(t, nil)
-	terminal.toucher(Touche{Speciale: Tabulation})
 	terminal.redessiner()
 	if terminal.a.e.Panneau().Vue3D != nil {
 		t.Error("le terminal n'a pas de vue première personne")
@@ -59,7 +64,7 @@ func TestVue3D_commandes_relatives(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			v, _ := vue3DDeTest(t)
-			v.a.vue3D, v.regard = true, tt.regard
+			v.regard = tt.regard
 			avant := v.p.Joueur.Position
 			v.enreg = rediffusion.Nouvelle(0, 0, jeu.Creation{}, "")
 			v.toucher(Touche{Speciale: tt.k})
@@ -79,17 +84,18 @@ func TestVue3D_commandes_relatives(t *testing.T) {
 
 func TestVue3D_touches_absolues_orientent_le_regard(t *testing.T) {
 	v, _ := vue3DDeTest(t)
-	v.a.vue3D, v.regard = true, jeu.Haut
+	v.regard = jeu.Haut
 	v.toucher(Touche{Car: v.a.r.Touche("droite")})
 	if v.regard != jeu.Droite {
 		t.Errorf("regard %d après un pas à droite", v.regard)
 	}
 }
 
-func TestVue3D_carte_inchangee(t *testing.T) {
+func TestVue3D_origine_fleches_absolues(t *testing.T) {
 	v, _ := vue3DDeTest(t)
+	v.a.AvecRegles(reglages.ReglesOrigine)
 	v.regard = jeu.Haut
-	v.toucher(Touche{Speciale: FlecheGauche}) // sans la vue 3D : un pas à gauche, absolu
+	v.toucher(Touche{Speciale: FlecheGauche}) // sur la carte : un pas à gauche, absolu
 	if v.regard != jeu.Gauche {
 		t.Errorf("hors vue 3D, la flèche déplace et oriente : regard %d", v.regard)
 	}

@@ -13,8 +13,8 @@ import "github.com/Lelio88/moria/internal/jeu"
 //     et vérification sont donc inchangées.
 //   - Les touches de direction des réglages (2, 4, 6, 8 d'origine) restent absolues et
 //     orientent le regard ; une rediffusion oriente le regard sur chaque pas relu.
-//   - Tab bascule seulement sur une console qui dessine la vue (le terminal ne le fait pas :
-//     ses flèches restent absolues). Le choix vaut pour toute la séance.
+//   - Le Remaster se joue toujours en première personne sur une console qui la dessine (la
+//     fenêtre) ; l'Origine 1986 jamais : ses flèches restent absolues, sur la carte.
 
 // ConsoleVue3D est une console qui sait dessiner la vue première personne.
 type ConsoleVue3D interface {
@@ -55,7 +55,7 @@ func (v *vuePartie) sens() jeu.Direction {
 }
 
 // enVue3D : la partie est montrée en première personne.
-func (v *vuePartie) enVue3D() bool { return v.a.vue3D && v.a.vue3DPossible() }
+func (v *vuePartie) enVue3D() bool { return v.a.r.Remaster() && v.a.vue3DPossible() }
 
 // directionRelative : en première personne, les flèches se lisent depuis le regard.
 func (v *vuePartie) directionRelative(k Touche) (jeu.Direction, bool) {
@@ -76,9 +76,6 @@ func (v *vuePartie) directionRelative(k Touche) (jeu.Direction, bool) {
 // est prise.
 func (v *vuePartie) toucherVue3D(k Touche) bool {
 	switch {
-	case k.Speciale == Tabulation && v.a.vue3DPossible():
-		v.a.vue3D = !v.a.vue3D
-		return true
 	case !v.enVue3D():
 		return false
 	case k.Speciale == FlecheGauche:

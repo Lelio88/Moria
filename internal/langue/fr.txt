@@ -248,11 +248,9 @@ classe.3.talent "Magie économe : une fois sur trois, la baguette garde sa charg
 classe.4 "Voleur"
 classe.4.stats "+2 Dextérité ; dague en main, 50 pièces d'or"
 classe.4.talent "Discrétion : les monstres éloignés perdent souvent sa trace."
-reglages.regles "Règles"
 reglages.musique "Musique"
 reglages.bruitages "Bruitages"
 regles.remaster "Remaster"
-regles.origine "Origine 1986"
 # Écran d'inventaire de la fenêtre.
 inventaire.titre "Inventaire"
 inventaire.sol "Abandonner au sol"
@@ -297,4 +295,4 @@ rediff.fin.interrompue "Fin de la rediffusion : la partie avait été interrompu
 rediff.fin.non_conforme "Fin de la rediffusion : le résultat annoncé ne correspond pas."
 
 # Vue première personne
-vue3d.aide "Tab : carte   ↑ avancer   ↓ reculer   ← → tourner"
+vue3d.aide "↑ avancer   ↓ reculer   ← → tourner"

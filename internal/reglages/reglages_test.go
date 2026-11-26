@@ -149,7 +149,7 @@ func TestCodeScores_regles_et_difficulte(t *testing.T) {
 		want               string
 	}{
 		{name: "origine_normale", regles: ReglesOrigine, difficulte: DifficulteOrigine, want: DifficulteOrigine},
-		{name: "origine_facile", regles: ReglesOrigine, difficulte: DifficulteFacile, want: DifficulteFacile},
+		{name: "origine_ignore_la_difficulte", regles: ReglesOrigine, difficulte: DifficulteFacile, want: DifficulteOrigine},
 		{name: "remaster_normale", regles: ReglesRemaster, difficulte: DifficulteOrigine, want: "remaster"},
 		{name: "remaster_difficile", regles: ReglesRemaster, difficulte: DifficulteDifficile, want: "remaster-difficile"},
 		{name: "remaster_par_defaut", regles: "", difficulte: DifficulteOrigine, want: "remaster"},
@@ -197,5 +197,21 @@ func TestVolumes(t *testing.T) {
 				t.Errorf("VolumeSuivant(%d) = %d, attendu %d", tt.v, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestRegles_imposees_jamais_ecrites(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "reglages.json")
+	r := ParDefaut()
+	r.Regles, r.Difficulte = ReglesOrigine, DifficulteFacile
+	if r.DifficulteDeJeu() != jeu.PreReglageOrigine {
+		t.Error("l'Origine 1986 se joue à la difficulté d'origine")
+	}
+	if err := r.Enregistrer(chemin); err != nil {
+		t.Fatal(err)
+	}
+	lu := Charger(chemin)
+	if !lu.Remaster() || lu.Difficulte != DifficulteFacile {
+		t.Errorf("relu : règles %q, difficulté %q ; les règles ne s'écrivent pas, la difficulté du Remaster reste", lu.Regles, lu.Difficulte)
 	}
 }

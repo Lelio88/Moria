@@ -2,8 +2,9 @@
 //
 // Le défi d'un jour est le même pour tous les joueurs de ce jour : la date donne la graine
 // de la partie et celle de l'affichage, la race et la classe du héros ; le héros a les
-// caractéristiques standard, en règles Remaster et en difficulté d'origine. Seul le
-// premier essai du jour est noté ; les suivants sont de l'entraînement.
+// caractéristiques standard et la difficulté d'origine. En Remaster, il a la race et la
+// classe tirées ; en Origine 1986 (Defi.Origine), il n'en a pas, comme dans l'original. Seul
+// le premier essai du jour est noté ; les suivants sont de l'entraînement.
 //
 // Choix non évidents :
 //   - Même graine ne veut pas dire même donjon de bout en bout : le hasard du cœur est un
@@ -59,8 +60,15 @@ func Du(t time.Time) Defi {
 	return d
 }
 
-// Creation renvoie le héros imposé du défi, au nom du joueur.
+// Origine renvoie le défi joué en Origine 1986 : mêmes graines, sans race ni classe.
+func (d Defi) Origine() Defi {
+	d.Race, d.Classe = jeu.RaceAucune, jeu.ClasseAucune
+	return d
+}
+
+// Creation renvoie le héros imposé du défi, au nom du joueur ; l'usure de l'équipement
+// suit les règles du remaster (un héros sans race joue l'Origine 1986).
 func (d Defi) Creation(nom string) jeu.Creation {
 	return jeu.Creation{Nom: nom, Standard: true, Difficulte: jeu.PreReglageOrigine, Race: d.Race, Classe: d.Classe,
-		Usure: true}
+		Usure: d.Race != jeu.RaceAucune}
 }

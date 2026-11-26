@@ -5,7 +5,7 @@ Résolvez les problèmes sans introduire de régression ni de dette technique ar
 ## I. Finalité
 
 **Application** : Moria — remaster en Go du rogue-like DOS français *Moria* v4.1.1 (AJM86, Turbo Pascal) : 15 niveaux de labyrinthe, or à remonter, Silmaril à reprendre à Morgoth.
-**Objectif** : deux règles de jeu. **Remaster** (par défaut) : le jeu d'origine enrichi de races, classes et talents ; **Origine 1986** : le jeu d'origine **à l'identique dans ses règles**, bugs corrigés. Autour : réglages, remappage des touches, langues, difficulté, fenêtre animée. Un seul exécutable sans installation (Windows, Linux, macOS).
+**Objectif** : deux éditions, imposées par l'affichage. **Remaster** (fenêtre, par défaut) : le jeu d'origine en première personne, enrichi de races, classes, talents et usure, avec langues, difficulté et touches réglables ; **Origine 1986** (terminal) : le jeu d'origine **à l'identique**, bugs corrigés, en français, seules ses touches se règlent. Défi du jour et rediffusions dans les deux. Un seul exécutable sans installation (Windows, Linux, macOS).
 
 ## II. Architecture
 

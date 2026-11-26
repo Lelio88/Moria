@@ -259,7 +259,7 @@ func TestClic_ignore_hors_partie_et_en_saisie(t *testing.T) {
 
 func TestReglages_animations_et_cathodique(t *testing.T) {
 	dir := t.TempDir()
-	c := lancerAvecReglages(t, dir, "fr", touches("R6667xF"))
+	c := lancerReglagesRemaster(t, dir, touches("R6667xF"))
 	for _, l := range []string{"6   Animations    : complètes", "6   Animations    : réduites",
 		"6   Animations    : aucune", "7   Cathodique    : oui"} {
 		if !c.vu(l) {
@@ -274,7 +274,7 @@ func TestReglages_animations_et_cathodique(t *testing.T) {
 
 func TestReglages_infos_detaillees(t *testing.T) {
 	dir := t.TempDir()
-	c := lancerAvecReglages(t, dir, "fr", touches("R5xF"))
+	c := lancerReglagesRemaster(t, dir, touches("R5xF"))
 	if !c.vu("5   Détails       : non") || !c.vu("5   Détails       : oui") {
 		t.Fatal("réglage des infos détaillées absent ou non basculé")
 	}

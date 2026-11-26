@@ -15,11 +15,20 @@ import (
 // historiqueDefis : défis précédents montrés.
 const historiqueDefis = 10
 
+// defiDuJour : le défi du jour, dans les règles de la séance.
+func (a *Application) defiDuJour() defi.Defi {
+	d := defi.Du(a.maintenant())
+	if !a.r.Remaster() {
+		d = d.Origine()
+	}
+	return d
+}
+
 // ecranDefi montre le défi du jour et le journal, jusqu'au retour au menu.
 func (a *Application) ecranDefi() error {
 	note := ""
 	for !a.quitter {
-		d := defi.Du(a.maintenant())
+		d := a.defiDuJour()
 		j, err := defi.Charger(a.cheminDefis)
 		if err != nil {
 			return err
@@ -49,8 +58,10 @@ func (a *Application) dessinerDefi(d defi.Defi, j defi.Journal, note string) {
 	e.ClrScr()
 	e.GotoXY(3, 2)
 	e.Ecrire(a.texte("defi.titre") + d.Jour)
-	e.GotoXY(3, 4)
-	e.Ecrire(a.texte("defi.heros") + a.raceEtClasse(d.Race, d.Classe) + a.texte("defi.heros_suite"))
+	if a.r.Remaster() { // en Origine 1986, le héros n'a ni race ni classe
+		e.GotoXY(3, 4)
+		e.Ecrire(a.texte("defi.heros") + a.raceEtClasse(d.Race, d.Classe) + a.texte("defi.heros_suite"))
+	}
 	e.GotoXY(3, 6)
 	if essai, ok := j.Essai(d.Jour); ok {
 		e.Ecrire(a.texte("defi.note") + essai.Nom + "  " + a.issueDefi(essai))

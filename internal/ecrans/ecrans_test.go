@@ -243,14 +243,19 @@ func TestRemaster_race_classe_et_scores(t *testing.T) {
 	}
 }
 
-func TestReglages_regles_remaster_ou_origine(t *testing.T) {
-	dir := t.TempDir()
-	c := lancerAvecReglages(t, dir, "fr", touches("R8xF"))
-	if !c.vu("8   Règles        : Origine 1986") || !c.vu("8   Règles        : Remaster") {
-		t.Fatal("réglage des règles absent ou non basculé")
+func TestReglages_selon_les_regles(t *testing.T) {
+	origine := lancerAvecReglages(t, t.TempDir(), "fr", touches("RxF"))
+	if !origine.vu("1   Touches") || !origine.vu("2   Affichage") || origine.vu("Langue") ||
+		origine.vu("Difficulté") || origine.vu("Règles") {
+		t.Error("Origine 1986 : touches et affichage seulement")
 	}
-	if r := reglages.Charger(filepath.Join(dir, "r.json")); !r.Remaster() || r.CodeScores() != "remaster" {
-		t.Fatalf("règles enregistrées : %+v", r)
+	if origine.vu("Crédits") {
+		t.Error("Origine 1986 : pas de crédits au menu")
+	}
+	remaster := lancerReglagesRemaster(t, t.TempDir(), touches("RxF"))
+	if !remaster.vu("1   Langue") || !remaster.vu("2   Difficulté") || !remaster.vu("9   Bruitages") ||
+		remaster.vu("Règles") {
+		t.Error("Remaster : langue, difficulté… bruitages, et plus de choix des règles")
 	}
 }
 

@@ -1,10 +1,14 @@
-// Commande moria lance le jeu, en fenêtre (par défaut) ou dans le terminal.
+// Commande moria lance le jeu : le Remaster en fenêtre (par défaut), l'Origine 1986 dans
+// le terminal.
 //
-// Elle lit la langue et l'affichage dans les réglages (internal/reglages) ; la variable
-// MORIA_LANGUE remplace la langue, les options --fenetre et --terminal l'affichage. Elle
-// place la table des scores, les rediffusions et le journal des défis dans le dossier de
-// configuration de l'utilisateur, et tire la graine de chaque partie et la date du défi du
-// jour de l'horloge : c'est le seul endroit où le temps entre dans le jeu.
+// Elle lit l'affichage dans les réglages (internal/reglages), que les options --fenetre et
+// --terminal remplacent ; l'affichage impose les règles. Le Remaster prend la langue des
+// réglages (la variable MORIA_LANGUE la remplace) ; l'Origine 1986 est en français, comme
+// l'original. Elle place les tables des scores, les rediffusions et le journal des défis dans
+// le dossier de configuration de l'utilisateur (ceux de l'Origine 1986 à part : le rangement
+// des rediffusions et le défi noté du jour valent pour chaque règle), et tire la graine de
+// chaque partie et la date du défi du jour de l'horloge : c'est le seul endroit où le temps
+// entre dans le jeu.
 //
 // Choix non évident : sous Windows, Ebitengine libère au démarrage la console que Windows a
 // ouverte pour un double-clic ; en mode terminal, le programme en rouvre une (console*.go).
@@ -44,9 +48,13 @@ func executer(enTerminal, enFenetre bool) error {
 	}
 	cheminReglages := filepath.Join(dossier, "moria", "reglages.json")
 	r := reglages.Charger(cheminReglages)
-	code := r.Langue
+	terminalChoisi := enTerminal || (!enFenetre && r.Affichage == reglages.AffichageTerminal)
+	regles, code, suffixe := reglages.ReglesRemaster, r.Langue, ""
 	if env := os.Getenv("MORIA_LANGUE"); env != "" {
 		code = env
+	}
+	if terminalChoisi {
+		regles, code, suffixe = reglages.ReglesOrigine, "fr", "-origine"
 	}
 	cat, err := langue.Charger(code)
 	if err != nil {
@@ -56,11 +64,11 @@ func executer(enTerminal, enFenetre bool) error {
 		graine := func() uint32 { return uint32(time.Now().UnixNano()) }
 		app := ecrans.NouvelleApplication(c, cat, filepath.Join(dossier, "moria", "scores.json"), graine)
 		app.AvecReglages(cheminReglages)
-		app.AvecRediffusions(filepath.Join(dossier, "moria", "rediffusions"),
-			filepath.Join(dossier, "moria", "defis.json"), time.Now)
+		app.AvecRegles(regles)
+		app.AvecRediffusions(filepath.Join(dossier, "moria", "rediffusions"+suffixe),
+			filepath.Join(dossier, "moria", "defis"+suffixe+".json"), time.Now)
 		return app.Lancer()
 	}
-	terminalChoisi := enTerminal || (!enFenetre && r.Affichage == reglages.AffichageTerminal)
 	if !terminalChoisi {
 		return fenetre.Lancer(titreFenetre, jouer)
 	}

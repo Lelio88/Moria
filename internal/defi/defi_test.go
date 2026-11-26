@@ -74,3 +74,18 @@ func TestJournal_un_essai_note_par_jour(t *testing.T) {
 		t.Errorf("essai fini %+v", e)
 	}
 }
+
+func TestOrigine_memes_graines_sans_race_ni_usure(t *testing.T) {
+	d := Du(time.Date(2026, 11, 26, 9, 0, 0, 0, time.Local))
+	o := d.Origine()
+	if o.Graine != d.Graine || o.GraineAffichage != d.GraineAffichage || o.Jour != d.Jour {
+		t.Error("le défi Origine garde le jour et les graines")
+	}
+	c := o.Creation("Sam")
+	if c.Remaster() || c.Usure {
+		t.Errorf("héros Origine 1986 : %+v", c)
+	}
+	if r := d.Creation("Sam"); !r.Remaster() || !r.Usure {
+		t.Errorf("héros Remaster : %+v", r)
+	}
+}

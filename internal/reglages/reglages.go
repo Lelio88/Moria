@@ -16,7 +16,10 @@
 //     vacillement de la torche) ou aucune ; fenêtre seulement ;
 //   - Cathodique : filtre « écran cathodique » de la fenêtre, désactivé par défaut ;
 //   - Regles : Remaster (par défaut : races, classes et talents) ou Origine 1986 (le jeu
-//     exact). Chaque règle a ses tables de scores ;
+//     exact, bugs corrigés). Jamais écrites : l'affichage les impose (la fenêtre joue le
+//     Remaster, le terminal l'Origine 1986, cmd/moria). En Origine 1986, la difficulté est
+//     toujours celle d'origine, quel que soit le réglage gardé pour le Remaster. Chaque
+//     règle a ses tables de scores ;
 //   - SansUsure : coupe l'usure de l'équipement du remaster (jeu.Creation.Usure), active
 //     par défaut ; sans effet en Origine 1986, qui n'en a pas. Les scores restent ceux de la
 //     difficulté choisie ;
@@ -89,7 +92,7 @@ type Reglages struct {
 	Details    bool              `json:"details,omitempty"`
 	Animations string            `json:"animations,omitempty"`
 	Cathodique bool              `json:"cathodique,omitempty"`
-	Regles     string            `json:"regles,omitempty"`
+	Regles     string            `json:"-"` // imposées par l'affichage, jamais écrites
 	// SansUsure coupe l'usure de l'équipement du remaster (active par défaut).
 	SansUsure bool `json:"sans_usure,omitempty"`
 	// Volumes de la fenêtre, en pour cent.
@@ -168,7 +171,7 @@ func (r Reglages) Remaster() bool { return r.Regles != ReglesOrigine }
 // (vide ou « origine » : la table du jeu d'origine ; « remaster », « remaster-facile »…).
 func (r Reglages) CodeScores() string {
 	if !r.Remaster() {
-		return r.Difficulte
+		return DifficulteOrigine
 	}
 	if r.Difficulte == DifficulteOrigine || r.Difficulte == "" {
 		return ReglesRemaster
@@ -178,6 +181,9 @@ func (r Reglages) CodeScores() string {
 
 // DifficulteDeJeu renvoie les leviers de la difficulté choisie.
 func (r Reglages) DifficulteDeJeu() jeu.Difficulte {
+	if !r.Remaster() {
+		return jeu.PreReglageOrigine // l'Origine 1986 se joue telle quelle
+	}
 	switch r.Difficulte {
 	case DifficulteFacile:
 		return jeu.PreReglageFacile

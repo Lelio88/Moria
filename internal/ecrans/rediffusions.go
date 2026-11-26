@@ -75,6 +75,18 @@ func (a *Application) verdict(f rediffusion.Fiche) rediffusion.Verdict {
 	return v
 }
 
+// fichesDesRegles : les rediffusions jouées dans les règles de la séance (un héros avec
+// race et classe a joué le Remaster) ; les autres se relisent dans l'autre affichage.
+func (a *Application) fichesDesRegles(fiches []rediffusion.Fiche) []rediffusion.Fiche {
+	var out []rediffusion.Fiche
+	for _, f := range fiches {
+		if f.Creation().Remaster() == a.r.Remaster() {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
 // rediffusions montre la liste des rediffusions jusqu'à Échap.
 func (a *Application) rediffusions() error {
 	sel, note := 0, ""
@@ -83,6 +95,7 @@ func (a *Application) rediffusions() error {
 		if err != nil {
 			return err
 		}
+		fiches = a.fichesDesRegles(fiches)
 		sel = max(min(sel, len(fiches)-1), 0)
 		a.dessinerRediffusions(fiches, sel, note)
 		note = ""

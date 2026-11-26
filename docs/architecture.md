@@ -63,7 +63,7 @@ jeu d'origine.
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches, affichage. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
 | `internal/rediffusion` | Une rediffusion = graine de la partie, graine de l'affichage, héros créé, commandes jouées et issue annoncée (JSON aux clés courtes, indépendant des champs du cœur). `Verifier` rejoue les commandes dans le cœur, sans affichage, et compare l'issue : c'est la preuve d'un résultat reçu (`Verifiee`, `Interrompue`, `NonConforme` pour un fichier retouché ou d'autres règles). `Dossier` (`os.UserConfigDir()/moria/rediffusions`) garde les 20 dernières parties, âge = date du fichier, plus 20 favoris jamais effacés ; un fichier reçu s'y dépose. |
-| `internal/defi` | Défi du jour : la date (FNV-1a puis le générateur du jeu) donne la graine, celle de l'affichage, la race et la classe ; héros standard, règles Remaster, difficulté d'origine. Même niveau 1 pour tous, puis le flux unique du hasard fait diverger les niveaux suivants. Journal `defis.json` : le premier essai du jour est noté dès qu'il commence (une partie interrompue compte), les suivants sont de l'entraînement. Hors table des scores. |
+| `internal/defi` | Défi du jour : la date (FNV-1a puis le générateur du jeu) donne la graine, celle de l'affichage, la race et la classe ; héros standard, difficulté d'origine, règles de l'édition (en Origine 1986, `Defi.Origine` : ni race ni classe). Même niveau 1 pour tous, puis le flux unique du hasard fait diverger les niveaux suivants. Journal `defis.json` (`defis-origine.json` pour l'Origine 1986) : le premier essai du jour est noté dès qu'il commence (une partie interrompue compte), les suivants sont de l'entraînement. Hors table des scores. |
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
 | `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). Chaque partie s'enregistre (rediffusion : la vue note chaque commande qu'elle passe au cœur) ; une rediffusion se relit dans une vue de partie ordinaire, alimentée par ses commandes au rythme de `ConsoleMinutee` (attente d'une touche au plus un délai), avec le bandeau de lecture au bout de la ligne des messages. En partie, l'écran porte aussi un `Panneau` (journal des messages, équipement, sac, PV, faim et soif, noms pour les bulles de survol ; jauges, effets et monstres en vue avec le réglage Détails), entièrement traduit, que le terminal ignore. Un clic de souris arrive comme une touche (`ClicObjet`, `ClicMenu`) et rejoue les touches du clavier (`clics.go`). Testé avec une console qui rejoue des touches. |
 | `internal/affichage/terminal` | `Console` tcell : recopie l'écran dans le terminal, traduit les touches. |
@@ -111,18 +111,30 @@ jeu d'origine.
 
 ## Réglages
 
+**Deux éditions, imposées par l'affichage** (`cmd/moria`, `Application.AvecRegles`) : la
+fenêtre joue le **Remaster** (vue première personne, races, classes, talents, usure), le
+terminal l'**Origine 1986** (le jeu de 1986, bugs corrigés, en français, à la difficulté
+d'origine). Les règles ne s'écrivent pas dans `reglages.json`. L'Origine 1986 ne garde que
+ses touches et le choix de l'affichage, sans crédits au menu ; elle a son journal des défis
+(`defis-origine.json`) et son dossier de rediffusions (`rediffusions-origine/`), et chaque
+édition ne liste que ses propres parties. Chaque règle a ses tables de scores
+(`Reglages.CodeScores` : `scores.json` pour l'Origine 1986, `scores-remaster.json`,
+`scores-remaster-facile.json`…).
+
+Numéros du menu `R` : en Remaster, 1 langue, 2 difficulté, 3 touches, 4 affichage, 5 détails,
+6 animations, 7 cathodique, 8 musique, 9 bruitages ; en Origine 1986, 1 touches, 2 affichage.
+
 | Réglage | Où | Effet |
 |---|---|---|
-| Langue | menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N (`touche.oui`, `touche.non` : Y/N en anglais), les lettres du menu d'accueil (`touche.menu.*` : E S J F R, en anglais E S P Q O) et le pluriel des nombres (`pluriel.zero` : « 0 pièce », « 0 gold pieces ») suivent la langue. |
+| Langue | Remaster : menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N (`touche.oui`, `touche.non` : Y/N en anglais), les lettres du menu d'accueil (`touche.menu.*` : E S J F R, en anglais E S P Q O) et le pluriel des nombres (`pluriel.zero` : « 0 pièce », « 0 gold pieces ») suivent la langue. |
 | Usure de l'équipement | menu `R` → 2 → 5 | Remaster seulement : l'équipement s'use et se répare chez le marchand (`docs/regles/07-races-classes.md` §5) ; active par défaut (`Reglages.SansUsure` la coupe). Gardée par la création du héros (`jeu.Creation.Usure`) et ses rediffusions ; les scores restent ceux de la difficulté choisie. |
-| Difficulté | menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
-| Affichage | menu `R` → 4 ; options `--fenetre`, `--terminal` | fenêtre Ebitengine (par défaut) ou terminal ; pris en compte au lancement suivant (les options priment sur le réglage). |
+| Difficulté | Remaster : menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
+| Affichage | menu `R` → 4 (Origine : 2) ; options `--fenetre`, `--terminal` | fenêtre Ebitengine (par défaut, Remaster) ou terminal (Origine 1986) ; pris en compte au lancement suivant (les options priment sur le réglage). |
 | Détails | menu `R` → 5 | panneau de la fenêtre seulement : jauges de nourriture et d'eau, effets actifs, noms des monstres en vue (panneau et bulles). Désactivé par défaut : l'original ne donne pas ces informations. Le terminal l'ignore. |
 | Animations | menu `R` → 6 | fenêtre seulement : complètes (par défaut), réduites (ni tremblement, ni éclat, ni rougeur, ni étincelles, ni vacillement de la torche) ou aucune (seuls les chiffres de dégâts et d'or restent, immobiles). |
 | Cathodique | menu `R` → 7 | fenêtre seulement : filtre « écran cathodique » (shader Kage : courbure, lignes de balayage, lueur, coins sombres), désactivé par défaut. |
-| Musique, Bruitages | menu `R` → 9, 0 | fenêtre seulement : volume de 0 (muet) à 100 %, par pas de 20 (60 et 80 % par défaut) ; le fond sonore des niveaux suit les bruitages. Toujours écrits dans le fichier : 0 est un choix. |
-| Règles | menu `R` → 8 | Remaster (par défaut : race et classe choisies à la création, talents, arme en main ; `docs/regles/07-races-classes.md`) ou Origine 1986 (le jeu exact). Chaque règle a ses tables de scores (`Reglages.CodeScores` : `scores.json`, `scores-remaster.json`, `scores-remaster-facile.json`…) ; une table illisible annule le choix. |
-| Touches | menu `R` → 3 | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
+| Musique, Bruitages | menu `R` → 8, 9 | fenêtre seulement : volume de 0 (muet) à 100 %, par pas de 20 (60 et 80 % par défaut) ; le fond sonore des niveaux suit les bruitages. Toujours écrits dans le fichier : 0 est un choix. |
+| Touches | menu `R` → 3 (Origine : 1) | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
 
 **Leviers de difficulté** (`internal/jeu/difficulte.go`). À 100 %, chaque formule rend la valeur
 d'origine sans tirer un nombre de plus : Origine est le jeu d'origine graine pour graine
@@ -194,7 +206,7 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
     mort, victoire) : trois paliers de niveaux qui s'assombrissent, puis le repaire de
     Morgoth ; fondu d'une liste à l'autre ; un fond sonore en boucle sous la musique des
     niveaux. Le terminal est muet.
-- **Vue première personne** (`Tab` en partie, fenêtre seulement ; `ecrans/vue3d.go` pour les
+- **Vue première personne** (toujours, en Remaster ; `ecrans/vue3d.go` pour les
   touches, `fenetre/vue3d.go` pour le rendu, `decors.go` pour les textures, `anim3d.go` pour les
   animations, `mains3d.go` pour les mains) :
   - lancer de rayons sur le processeur (368 × 184, agrandi quatre fois), à gauche de la zone

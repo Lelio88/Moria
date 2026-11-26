@@ -51,17 +51,29 @@ type Application struct {
 	cheminDefis string
 	maintenant  func() time.Time
 	verdicts    map[string]rediffusion.Verdict
-	// vue3D : la partie se montre en première personne (vue3d.go), pour toute la séance.
-	vue3D bool
 	// lots : le dernier lot d'animations numéroté, sur toute la séance (animations.go).
 	lots int
 }
 
 // AvecReglages active le menu des réglages, enregistrés dans chemin, et applique ceux qui
-// y sont déjà (la langue est celle du catalogue reçu).
+// y sont déjà (la langue est celle du catalogue reçu). Les règles de la séance restent
+// celles imposées (AvecRegles) : le fichier ne les porte pas.
 func (a *Application) AvecReglages(chemin string) {
+	regles := a.r.Regles
 	a.cheminReglages = chemin
 	a.r = reglages.Charger(chemin)
+	a.r.Regles = regles
+}
+
+// AvecRegles impose les règles de la séance (reglages.ReglesRemaster ou ReglesOrigine) :
+// cmd/moria les déduit de l'affichage, la fenêtre jouant le Remaster et le terminal
+// l'Origine 1986. Elles décident du menu, des réglages proposés, du défi, des rediffusions
+// montrées et de la vue (première personne en Remaster, sur une console qui la dessine).
+func (a *Application) AvecRegles(regles string) {
+	a.r.Regles = regles
+	if regles != reglages.ReglesOrigine {
+		a.r.Regles = reglages.ReglesRemaster
+	}
 }
 
 // cheminScores : fichier de la table de la difficulté choisie.
@@ -118,7 +130,7 @@ func (a *Application) Lancer() error {
 			}
 		case a.estLettre(k, "touche.menu.finir"):
 			return nil
-		case a.estLettre(k, "touche.menu.credits"):
+		case a.estLettre(k, "touche.menu.credits") && a.r.Remaster():
 			a.paginer(langue.Credits(a.langue()))
 		case a.estLettre(k, "touche.menu.defi") && a.rediff != "":
 			if err := a.ecranDefi(); err != nil {
@@ -156,7 +168,9 @@ func (a *Application) menu() {
 	if a.cheminReglages != "" {
 		entrees = append(entrees, "menu.reglages")
 	}
-	entrees = append(entrees, "menu.credits")
+	if a.r.Remaster() { // les crédits citent les ressources du remaster, absentes du terminal
+		entrees = append(entrees, "menu.credits")
+	}
 	for i, k := range entrees {
 		e.GotoXY(20, 15-len(entrees)+i)
 		e.Ecrire(a.texte(k))
