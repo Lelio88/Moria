@@ -268,6 +268,8 @@ regles.remaster "Remaster"
 inventaire.titre "Inventaire"
 inventaire.sol "Abandonner au sol"
 inventaire.aide "Glissez un objet sur le personnage pour l'équiper ou l'utiliser, vers le sac pour l'enlever ; clic : actions ; Échap : retour."
+inventaire.entree "Entrée"
+inventaire.aide_remaster "Flèches ou touches de marche : choisir   Entrée : utiliser   1 à 9 : action   glisser à la souris   %s ou Échap : revenir"
 
 # Défi du jour et rediffusions
 menu.defi "Défi du jour                        --->  entrez D"

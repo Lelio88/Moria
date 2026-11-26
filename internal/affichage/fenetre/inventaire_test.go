@@ -92,3 +92,37 @@ func TestInventaire_glisser_cliquer(t *testing.T) {
 		})
 	}
 }
+
+func TestInventaire_choix_et_detail(t *testing.T) {
+	inv := inventaireDeTest()
+	inv.Sac = inv.Sac[:5]
+	inv.Choix = 2
+	inv.Actions = []string{"Entrée  boire", "2       lancer"}
+	p := planifierInventaire(inv, ihm{})
+	coteCase := coteSac(len(inv.Sac))
+	xc, yc := xSacI+2*coteCase+6, ySacI+6
+	dore := false
+	for _, o := range p.ordres {
+		if o.genre == ordreRect && o.x == xc && o.y == yc && o.teinte == teinteCarteBord {
+			dore = true
+		}
+	}
+	if !dore {
+		t.Error("l'objet choisi a un cadre doré")
+	}
+	var actions []int
+	for _, z := range p.zones {
+		if z.genre == zoneMenu {
+			actions = append(actions, z.rang)
+		}
+	}
+	if len(actions) != 2 || actions[0] != 0 || actions[1] != 1 {
+		t.Errorf("zones d'actions %v, attendu [0 1]", actions)
+	}
+	inv.Choix = -1
+	for _, z := range planifierInventaire(inv, ihm{}).zones {
+		if z.genre == zoneMenu {
+			t.Fatal("sans choix, pas d'actions")
+		}
+	}
+}

@@ -182,8 +182,14 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
   cape, armure, gantelets (une seule image : leur type resterait secret), heaume, arme en
   main, superposés ; elle remplace la tuile du joueur sur la carte, glissés compris.
 - **Écran d'inventaire** (`inventaire.go`) : quand l'écran « i » porte un `ecrans.Inventaire`,
-  la fenêtre dessine le personnage en grand, ses emplacements, le sac en grille et la zone
-  « abandonner au sol » au lieu de la liste de l'original (que garde le terminal). Glisser
+  la fenêtre dessine, au lieu de la liste de l'original (que garde le terminal), trois cartes :
+  la fiche du personnage (poupée en grand, emplacements), le sac en grille (cases réduites
+  quand il est plein) et la zone « abandonner au sol », et le détail de l'objet choisi (grande
+  icône, nom entier, actions avec leurs touches, cliquables) ; la barre d'état en haut. Au
+  clavier (Remaster, `inventaireRemaster`) : flèches ou touches de marche pour choisir
+  (`Inventaire.Choix`, grille de `ColonnesSacInventaire`), Entrée ou « agir » pour la
+  première action, 1 à 9 pour les autres, I ou Échap pour revenir ; chaque action rejoue les
+  touches de l'original (`executer`). Glisser
   un objet devient la touche `Glisser` (lettre, cible : personnage, sac ou sol) ; les écrans
   la rejouent comme les touches du clavier (`ecrans/inventaire.go`) : sur le personnage,
   brandir, revêtir, enfiler, boire, manger ou lire ; vers le sac, enlever ou ôter ; au sol,

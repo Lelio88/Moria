@@ -231,6 +231,9 @@ func (j *jeuEbiten) sourisInventaire(inv *ecrans.Inventaire, x, y int) (ecrans.T
 		if inv.Menu != nil {
 			return clic(j.zones, true, x, y)
 		}
+		if z, ok := zoneEn(j.zones, x, y, zoneMenu); ok { // une action du détail de l'objet choisi
+			return ecrans.Touche{Speciale: ecrans.ClicMenu, Rang: z.rang}, true
+		}
 		if z, ok := zoneEn(j.zones, x, y, zoneObjet); ok {
 			j.glisse = glisse{actif: true, lettre: z.lettre, x0: x, y0: y, image: z.image}
 		}

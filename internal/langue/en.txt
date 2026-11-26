@@ -778,6 +778,8 @@ regles.remaster "Remaster"
 inventaire.titre "Inventory"
 inventaire.sol "Drop on the floor"
 inventaire.aide "Drag an item onto the character to equip or use it, onto the pack to take it off; click: actions; Esc: back."
+inventaire.entree "Enter"
+inventaire.aide_remaster "Arrows or movement keys: choose   Enter: use   1 to 9: action   drag with the mouse   %s or Esc: back"
 
 # Défi du jour et rediffusions
 menu.defi "Daily challenge                     --->  press D"

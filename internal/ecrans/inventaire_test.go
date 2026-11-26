@@ -2,11 +2,13 @@ package ecrans
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/reglages"
 )
 
 // guerrierNain : une partie Remaster (épée en main, armure de cuir revêtue) dont la
@@ -173,5 +175,31 @@ func TestInventaire_le_geste_sonne_tout_de_suite(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestInventaire_remaster_au_clavier(t *testing.T) {
+	v, c := guerrierNain(t, nil)
+	v.a.AvecRegles(reglages.ReglesRemaster)
+	arc := lettre(t, v, jeu.CatArme, jeu.ArmeArc)
+	rang := int(arc - 'a')
+	// se placer sur l'arc avec la flèche droite, puis Entrée : la première action, brandir
+	c.touches = []Touche{{Car: 'i'}}
+	for i := 0; i < rang; i++ {
+		c.touches = append(c.touches, Touche{Speciale: FlecheDroite})
+	}
+	c.touches = append(c.touches, Touche{Speciale: Entree}, Touche{Car: 'I'})
+	v.boucle()
+	if a := v.p.Equipement().Arme; a == nil || a.Type != jeu.ArmeArc {
+		t.Errorf("Entrée sur l'arc le brandit : arme %+v", a)
+	}
+	var vu *Inventaire
+	for _, inv := range c.vusInventaires {
+		if inv != nil && inv.Choix == rang {
+			vu = inv
+		}
+	}
+	if vu == nil || len(vu.Actions) == 0 || !strings.HasPrefix(vu.Actions[0], "Entrée") || vu.Etat == "" {
+		t.Fatalf("inventaire vu : %+v", vu)
 	}
 }

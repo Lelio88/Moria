@@ -404,6 +404,14 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur, Tuile) {
 // d'expérience montre « points/palier suivant » au lieu de « niveau/points » ; le niveau
 // d'expérience reste sur la fiche de personnage.
 func (v *vuePartie) barreEtat() {
+	e := v.a.e
+	e.GotoXY(1, Lignes)
+	e.Ecrire(tronquer(v.ligneEtat(), Colonnes-1))
+	e.ClrEol()
+}
+
+// ligneEtat : le texte de la barre d'état (niveau, or, PV, caractéristiques, CA, expérience).
+func (v *vuePartie) ligneEtat() string {
 	j := &v.p.Joueur
 	t := v.a.texte
 	signe := " "
@@ -418,10 +426,7 @@ func (v *vuePartie) barreEtat() {
 		t("etat.niv"), v.p.Courant, t("etat.or"), j.Or, t("etat.pv"), j.PV, j.PVMax,
 		t("etat.int"), j.Int, t("etat.dex"), j.Dex, t("etat.for"), j.Force,
 		t("etat.ca"), signe, j.CA(), t("etat.exp"), j.XP, palier)
-	e := v.a.e
-	e.GotoXY(1, Lignes)
-	e.Ecrire(tronquer(ligne, Colonnes-1))
-	e.ClrEol()
+	return ligne
 }
 
 // aide reproduit 0x6249 : la liste des commandes. Le Remaster montre toujours ses propres
