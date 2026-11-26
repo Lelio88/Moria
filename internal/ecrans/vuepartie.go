@@ -246,10 +246,10 @@ func (v *vuePartie) dessinerCarte() {
 			if sy < 1 || sy > jeu.Hauteur || sx < 1 || sx > jeu.Largeur {
 				continue
 			}
-			r, c := v.cellule(jeu.Position{Y: y, X: x})
+			r, c, t := v.cellule(jeu.Position{Y: y, X: x})
 			e.GotoXY(sx, sy+1)
 			e.Couleur(c)
-			e.Ecrire(string(r))
+			e.EcrireTuile(r, t)
 		}
 	}
 	e.Couleur(Blanc)
@@ -257,28 +257,36 @@ func (v *vuePartie) dessinerCarte() {
 
 // halluciner : sous hallucination, monstres et objets changent d'aspect à chaque dessin
 // (0xA9F tire un glyphe au hasard). Le hasard est celui de l'affichage, pas de la partie.
-func (v *vuePartie) halluciner(r rune, monstre bool) rune {
+// Le glyphe se déduit de la tuile tirée, si bien que les deux s'accordent toujours.
+func (v *vuePartie) halluciner(r rune, t Tuile) (rune, Tuile) {
 	if !v.p.Joueur.A(jeu.EffetHallucine) {
-		return r
+		return r, t
 	}
-	if monstre {
-		return jeu.FicheEspece(v.de.Intn(jeu.NbEspeces) + 1).Symbole
+	if t.Genre == TuileMonstre {
+		t.Code = v.de.Intn(jeu.NbEspeces) + 1
+		return jeu.FicheEspece(t.Code).Symbole, t
 	}
-	return []rune("$:¡?°/⌂=☼")[v.de.Intn(9)]
+	t.Code = v.de.Intn(len(glyphesHallucines))
+	return glyphesHallucines[t.Code], t
 }
 
-// cellule renvoie ce que montre la case q (0x11FC et 0xA9F).
-func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
+// glyphesHallucines : les symboles d'objets de l'original, dans l'ordre des catégories
+// (jeu.CatOr … jeu.CatAmulette), si bien que l'indice tiré est la catégorie montrée.
+var glyphesHallucines = []rune("$:¡?°/⌂=☼")
+
+// cellule renvoie ce que montre la case q (0x11FC et 0xA9F) et ce qu'elle représente.
+func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur, Tuile) {
 	p := v.p
 	j := &p.Joueur
 	if q == j.Position {
 		if j.A(jeu.EffetGazeux) {
-			return '~', Blanc
+			return '~', Blanc, Tuile{Genre: TuileJoueur, Code: JoueurGazeux}
 		}
-		return '☻', Blanc
+		return '☻', Blanc, Tuile{Genre: TuileJoueur, Code: JoueurNormal}
 	}
 	if m := p.MonstreVisible(q); m != nil {
-		return v.halluciner(m.SymboleVu, true), Blanc
+		r, t := v.halluciner(m.SymboleVu, Tuile{Genre: TuileMonstre, Code: m.Apparence})
+		return r, Blanc, t
 	}
 	et := p.Etage()
 	terrain := et.Carte.A(q)
@@ -287,18 +295,19 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur) {
 	}
 	vu := et.Vu(q) && (!j.A(jeu.EffetAmnesique) || p.Visible(q))
 	if o := p.ObjetEn(q); o != nil && o.Detecte && !vu {
-		return o.Glyphe(), Blanc
+		return o.Glyphe(), Blanc, Tuile{Genre: TuileObjet, Code: int(o.Categorie)}
 	}
 	if vu {
 		if o := p.ObjetEn(q); o != nil {
-			return v.halluciner(o.Glyphe(), false), Blanc
+			r, t := v.halluciner(o.Glyphe(), Tuile{Genre: TuileObjet, Code: int(o.Categorie)})
+			return r, Blanc, t
 		}
-		return terrain.Glyphe(), Blanc
+		return terrain.Glyphe(), Blanc, Tuile{Genre: TuileTerrain, Code: int(terrain)}
 	}
 	if et.Cartographie && (terrain.EstMur() || terrain.EstCoin() || terrain == jeu.Escalier || terrain == jeu.Eau) {
-		return terrain.Glyphe(), VertClair
+		return terrain.Glyphe(), VertClair, Tuile{Genre: TuileTerrain, Code: int(terrain)}
 	}
-	return ' ', Blanc
+	return ' ', Blanc, Tuile{}
 }
 
 // barreEtat reproduit 0x296 (regles/05 §3.2). Correction de regles/02 B13 : le bloc

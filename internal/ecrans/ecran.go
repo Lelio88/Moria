@@ -37,10 +37,11 @@ const (
 	FondVert                 // bandeau de la fiche de personnage (TextBackground 2)
 )
 
-// Cellule est une case de l'écran.
+// Cellule est une case de l'écran. Tuile n'est renseignée que sur la carte (tuiles.go).
 type Cellule struct {
 	Car     rune
 	Couleur Couleur
+	Tuile   Tuile
 }
 
 // Ecran est l'écran en mémoire, à la manière de Crt.
@@ -90,6 +91,14 @@ func (e *Ecran) Ecrire(s string) {
 		}
 	}
 	e.y = min(e.y, Lignes)
+}
+
+// EcrireTuile écrit le caractère r au curseur, comme Ecrire, en notant ce que la case
+// représente sur la carte.
+func (e *Ecran) EcrireTuile(r rune, t Tuile) {
+	x, y := e.x, e.y
+	e.Ecrire(string(r))
+	e.cases[y-1][x-1].Tuile = t
 }
 
 // WriteLn passe au début de la ligne suivante.

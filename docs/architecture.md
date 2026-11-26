@@ -60,7 +60,7 @@ jeu d'origine.
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
-| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Testé avec une console qui rejoue des touches. |
+| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). Testé avec une console qui rejoue des touches. |
 | `internal/affichage/terminal` | `Console` tcell : recopie l'écran dans le terminal, traduit les touches. |
 | `internal/affichage/fenetre` | `Console` Ebitengine : texte en police bitmap, carte en tuiles, même cœur et mêmes écrans. |
 
@@ -136,6 +136,7 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 
 - ❌ `math/rand`, `time.Now()` ou une lecture de fichier dans `internal/jeu`.
 - ❌ Un texte affiché au joueur écrit en dur dans le code.
+- ❌ Un affichage qui déduit ce que montre une case de carte depuis l'état du cœur ou depuis son caractère : il lit la `Tuile` que les écrans y ont posée (« L » est le Loup comme Carcharoth).
 - ❌ « Améliorer » une règle d'origine sans qu'elle soit un bug documenté ou une option de difficulté.
 - ❌ Une touche de commande de partie écrite en dur dans un affichage : elle passe par
   `reglages.Actions` (sinon le remappage l'ignore).
