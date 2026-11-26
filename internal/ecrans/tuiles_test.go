@@ -105,8 +105,11 @@ func TestCarte_chaque_case_a_la_tuile_de_son_caractere(t *testing.T) {
 					t.Fatalf("%v : case vue sans tuile", q)
 				}
 			case TuileTerrain:
-				if want := jeu.Case(k.Tuile.Code).Glyphe(); k.Car != want {
-					t.Fatalf("%v : terrain %d montré %q, glyphe %q", q, k.Tuile.Code, k.Car, want)
+				if k.Tuile.Code < TerrainSol || k.Tuile.Code >= NbTerrains {
+					t.Fatalf("%v : terrain inconnu %d", q, k.Tuile.Code)
+				}
+				if (k.Car == ' ') != (k.Tuile.Code == TerrainSol) {
+					t.Fatalf("%v : %q montré en terrain %d", q, k.Car, k.Tuile.Code)
 				}
 			case TuileObjet:
 				if want := glyphesHallucines[k.Tuile.Code]; k.Car != want {
@@ -151,4 +154,31 @@ func voisinesVisibles(p *jeu.Partie, q jeu.Position) []jeu.Position {
 		}
 	}
 	return out
+}
+
+func TestTerrain_cache_montre_du_sol(t *testing.T) {
+	tests := []struct {
+		name string
+		c    jeu.Case
+		want int
+	}{
+		{name: "sol", c: jeu.Sol, want: TerrainSol},
+		{name: "trappe_cachee", c: jeu.TrappeCachee, want: TerrainSol},
+		{name: "piege_cache", c: jeu.PiegeCache, want: TerrainSol},
+		{name: "trappe_decouverte", c: jeu.Trappe, want: TerrainTrappe},
+		{name: "piege_decouvert", c: jeu.Piege, want: TerrainPiege},
+		{name: "mur", c: jeu.MurVertical, want: TerrainMur},
+		{name: "pilier_de_bordure", c: jeu.PilierHaut, want: TerrainMur},
+		{name: "coin", c: jeu.CoinBasDroit, want: TerrainMur},
+		{name: "escalier", c: jeu.Escalier, want: TerrainEscalier},
+		{name: "eau", c: jeu.Eau, want: TerrainEau},
+		{name: "magasin", c: jeu.Magasin, want: TerrainMagasin},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tuileTerrain(tt.c); got != (Tuile{Genre: TuileTerrain, Code: tt.want}) {
+				t.Errorf("tuileTerrain(%d) = %+v, attendu le terrain %d", tt.c, got, tt.want)
+			}
+		})
+	}
 }

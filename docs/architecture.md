@@ -62,7 +62,7 @@ jeu d'origine.
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
 | `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Chaque case de la carte porte aussi une `Tuile` (terrain, espèce *affichée*, catégorie d'objet, joueur), posée au moment où le caractère est choisi : la fenêtre dessine des images sans recalculer ce que voit le joueur (apparences, hallucination, carte révélée, case jamais vue). Testé avec une console qui rejoue des touches. |
 | `internal/affichage/terminal` | `Console` tcell : recopie l'écran dans le terminal, traduit les touches. |
-| `internal/affichage/fenetre` | `Console` Ebitengine : texte en police bitmap, carte en tuiles, même cœur et mêmes écrans. |
+| `internal/affichage/fenetre` | `Console` Ebitengine : mêmes écrans, carte en tuiles, texte dans la police VGA 8 × 16. Les écrans tournent dans une goroutine (touches par canal, écran copié sous verrou) ; mise en page et clavier sont des fonctions pures testées sans carte graphique (voir § Fenêtre). |
 
 ## Règles de couplage
 
@@ -119,6 +119,20 @@ Personnalisée : chaque levier de 25 à 300 %, par pas de 25. La faim se règle 
 rapportent repas et boissons, pas par son rythme : les apparitions sont cadencées sur le
 compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monstres.
 
+## Fenêtre
+
+- **Canevas fixe** de 2528 × 800 pixels (79 tuiles de 32 de large, 25 lignes de 32 de haut),
+  mis à l'échelle de la fenêtre sans déformation ; recalculé seulement quand l'écran change.
+- **Mise en page par ligne** (`plan.go`) : un écran sans tuile (menu, fiche, manuel, listes)
+  est une grille de texte 80 × 25 centrée ; en partie, une ligne qui porte des tuiles est en
+  cases carrées, une ligne sans tuile (messages, barre d'état, ligne effacée) en texte serré.
+- **Tuiles** : une image par espèce *affichée*, par catégorie d'objet (jamais par type : ce
+  serait identifier), par terrain ; carte révélée mais jamais vue teintée de vert, comme le
+  vert clair de l'original. Provenance : `internal/affichage/fenetre/images/SOURCES.md`.
+- **Clavier** : caractères dans la disposition du joueur (AZERTY compris), Ctrl+lettre = code
+  1..26 comme ReadKey (AltGr exclu), flèches et effacement répétés quand on les tient.
+- **Fermeture** : fermer la fenêtre rend Fermeture aux écrans, qui finissent proprement.
+
 ## Stratégie de test
 
 - Tests table-driven, graine fixe, `go test -race -cover ./...` ; ≥ 80 % sur `internal/jeu`.
@@ -150,5 +164,5 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 | Dépendance | Usage |
 |---|---|
 | `github.com/gdamore/tcell/v2` | Affichage terminal multiplateforme (V1) |
-| Ebitengine | Affichage en fenêtre (étape graphique) |
+| `github.com/hajimehoshi/ebiten/v2` | Affichage en fenêtre (Ebitengine) ; police dessinée par son `text/v2`, sans autre dépendance |
 | DOSBox-X (local, `_outils/`) | Banc d'observation du jeu d'origine, non versionné |

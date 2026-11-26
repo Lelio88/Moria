@@ -1,5 +1,7 @@
 package ecrans
 
+import "github.com/Lelio88/moria/internal/jeu"
+
 // Tuile dit ce que représente une case de la carte, pour un affichage qui dessine la carte
 // en images (la fenêtre) au lieu de caractères. Le terminal l'ignore.
 //
@@ -13,8 +15,8 @@ package ecrans
 // tuile zéro (TuileAucune) ; une case de carte jamais vue aussi.
 type Tuile struct {
 	Genre GenreTuile
-	// Code : jeu.Case pour un terrain, espèce affichée (1..35) pour un monstre,
-	// jeu.Categorie pour un objet, JoueurNormal ou JoueurGazeux pour le joueur.
+	// Code : Terrain* pour un terrain, espèce affichée (1..35) pour un monstre,
+	// jeu.Categorie pour un objet (CatOr = 0 … CatAmulette = 8), Joueur* pour le joueur.
 	Code int
 }
 
@@ -35,3 +37,37 @@ const (
 	JoueurNormal = iota
 	JoueurGazeux // forme gazeuse : « ~ » dans l'original
 )
+
+// Terrains tels que l'affichage les dessine (Tuile.Code d'une TuileTerrain). Les affichages
+// n'importent pas le cœur : les écrans traduisent jeu.Case en l'une de ces valeurs.
+const (
+	TerrainSol = iota // sol vu, et aussi trappe ou piège encore cachés
+	TerrainMur        // segments, piliers et coins : un seul mur
+	TerrainEscalier
+	TerrainEau
+	TerrainMagasin
+	TerrainTrappe
+	TerrainPiege
+	NbTerrains
+)
+
+// tuileTerrain traduit un terrain du cœur. Une trappe ou un piège cachés sont du sol : la
+// tuile ne doit rien révéler que le caractère de l'original ne montre pas.
+func tuileTerrain(c jeu.Case) Tuile {
+	t := Tuile{Genre: TuileTerrain, Code: TerrainSol}
+	switch {
+	case c.EstMur() || c.EstCoin():
+		t.Code = TerrainMur
+	case c == jeu.Escalier:
+		t.Code = TerrainEscalier
+	case c == jeu.Eau:
+		t.Code = TerrainEau
+	case c == jeu.Magasin:
+		t.Code = TerrainMagasin
+	case c == jeu.Trappe:
+		t.Code = TerrainTrappe
+	case c == jeu.Piege:
+		t.Code = TerrainPiege
+	}
+	return t
+}

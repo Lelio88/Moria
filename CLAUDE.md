@@ -29,7 +29,8 @@ Topologie rapide :
 
 - **Langage** : Go 1.26 (module `github.com/Lelio88/moria`)
 - **Terminal** : `github.com/gdamore/tcell/v2` (validé ; multiplateforme)
-- **Fenêtre** : Ebitengine (validé pour l'étape graphique)
+- **Fenêtre** : `github.com/hajimehoshi/ebiten/v2` (Ebitengine ; sans cgo sous Windows et macOS, cgo et X11/GL pour compiler sous Linux)
+- **Ressources embarquées** : tuiles Dungeon Crawl (CC0) et police Px437 IBM VGA (CC BY-SA 4.0) — provenance dans `internal/affichage/fenetre/*/SOURCES.md`
 - Rien d'autre : bibliothèque standard en priorité.
 
 ## IV. Garde-Fous non négociables

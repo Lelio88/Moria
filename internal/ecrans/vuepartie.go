@@ -302,10 +302,10 @@ func (v *vuePartie) cellule(q jeu.Position) (rune, Couleur, Tuile) {
 			r, t := v.halluciner(o.Glyphe(), Tuile{Genre: TuileObjet, Code: int(o.Categorie)})
 			return r, Blanc, t
 		}
-		return terrain.Glyphe(), Blanc, Tuile{Genre: TuileTerrain, Code: int(terrain)}
+		return terrain.Glyphe(), Blanc, tuileTerrain(terrain)
 	}
 	if et.Cartographie && (terrain.EstMur() || terrain.EstCoin() || terrain == jeu.Escalier || terrain == jeu.Eau) {
-		return terrain.Glyphe(), VertClair, Tuile{Genre: TuileTerrain, Code: int(terrain)}
+		return terrain.Glyphe(), VertClair, tuileTerrain(terrain)
 	}
 	return ' ', Blanc, Tuile{}
 }
