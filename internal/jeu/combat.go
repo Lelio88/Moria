@@ -211,7 +211,7 @@ func (p *Partie) souffle(m *Monstre) {
 	if p.porteAnneau(anneauAntiFeu) {
 		d = d/3 + 1
 	}
-	j.PV -= d
+	j.PV -= p.diff.degats(d)
 	if j.PV < 1 {
 		p.mourirSousLesCoups(m)
 		return
@@ -261,9 +261,11 @@ func (p *Partie) attaqueDuMonstre(m *Monstre) {
 	}
 	p.demasquer(m)
 	p.texte("combat.frappe")
+	d := 0
 	for k := 0; k < m.NbDes && m.Faces != 0; k++ {
-		j.PV -= 1 + p.g.Intn(m.Faces)
+		d += 1 + p.g.Intn(m.Faces)
 	}
+	j.PV -= p.diff.degats(d)
 	if j.PV < 1 {
 		p.mourirSousLesCoups(m)
 		return

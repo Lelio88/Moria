@@ -7,6 +7,9 @@
 // repérées par l'or, Saroumane confondu avec une case vide : regles/05 B2 à B8). La table
 // est un fichier JSON lisible, et une case vide est simplement absente.
 //
+// Chaque difficulté a sa table (CheminPour) : la table d'origine garde son fichier, les
+// autres en prennent un suffixé du code de la difficulté (scores-facile.json…).
+//
 // Exemple :
 //
 //	t, err := scores.Charger(chemin)
@@ -21,6 +24,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Taille est le nombre d'entrées de la table.
@@ -87,6 +91,16 @@ func (t Table) NomPris(nom string) (Entree, bool) {
 		}
 	}
 	return Entree{}, false
+}
+
+// CheminPour renvoie le fichier de la table d'une difficulté : base pour le jeu d'origine
+// (code vide ou « origine »), base suffixé de « -code » avant l'extension sinon.
+func CheminPour(base, code string) string {
+	if code == "" || code == "origine" {
+		return base
+	}
+	ext := filepath.Ext(base)
+	return strings.TrimSuffix(base, ext) + "-" + code + ext
 }
 
 // Charger lit la table ; un fichier absent donne une table vide.

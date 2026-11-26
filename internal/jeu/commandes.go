@@ -270,7 +270,7 @@ func (p *Partie) manger() {
 		p.Joueur.Force--
 	} else {
 		q := 800 + 100*p.g.Intn(4)
-		p.Joueur.Nourriture += q
+		p.Joueur.Nourriture += p.diff.apport(q)
 		p.msg(48 + q/100)
 	}
 	p.consommer(ration)

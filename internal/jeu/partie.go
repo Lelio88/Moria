@@ -53,12 +53,13 @@ type Partie struct {
 	monstresEnAttente [NiveauMax + 1][]*Monstre // uniques posés à la génération
 	tues              [NbEspeces + 1]int        // tableau de chasse (ds:B9F5)
 	cumulXP           float64                   // reste du bonus de l'amulette d'expérience
+	diff              Difficulte                // leviers de difficulté (PreReglageOrigine par défaut)
 }
 
 // NouvellePartie reproduit 0x48B7 : création du héros, niveau 1, placement (0xEED5).
 // La création doit être valide (Creation.Valide).
 func NouvellePartie(g *hasard.Generateur, c Creation) *Partie {
-	p := &Partie{g: g, Joueur: nouveauJoueur(c)}
+	p := &Partie{g: g, Joueur: nouveauJoueur(c), diff: c.Difficulte.Bornee()}
 	p.kitDeDepart()
 	p.entrer(1)
 	p.tirerApparences()

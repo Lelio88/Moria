@@ -134,7 +134,7 @@ func (p *Partie) entrerDansLEau() {
 	p.texte(clePlouf)
 	p.rouiller()
 	if j.Soif() < soifAnnonce1 {
-		j.compteurs[EffetSoif] = soifBoire
+		j.compteurs[EffetSoif] = p.diff.apport(soifBoire)
 		if p.Etage().EauEmpoisonnee && !p.sauve(anneauConserveForce) && !p.sauveParLaChance() {
 			j.Force -= 1 + p.g.Intn(2)
 			if j.Force < 1 {
@@ -173,7 +173,7 @@ func (p *Partie) declencherPiege(pos Position) {
 		for k := 0; k < desPiege; k++ {
 			d += p.g.Intn(facesPiege)
 		}
-		j.PV -= d
+		j.PV -= p.diff.degats(d)
 	}
 	p.Etage().Carte.Poser(pos, Sol)
 	p.msg(msgPiege + p.g.Intn(2))

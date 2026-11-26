@@ -8,11 +8,13 @@ import (
 	"github.com/Lelio88/moria/internal/langue"
 )
 
-// commandesObjets : touches d'origine des commandes d'objets (regles/05 §4.2).
-var commandesObjets = map[rune]jeu.TypeCommande{
-	'm': jeu.CmdManger, 'b': jeu.CmdBoire, 'l': jeu.CmdLire, 'a': jeu.CmdLaisser,
-	'B': jeu.CmdBrandir, 'r': jeu.CmdRevetir, 'e': jeu.CmdEnlever, 'E': jeu.CmdEnfiler,
-	'N': jeu.CmdOterAnneau, 'R': jeu.CmdRenommer, 'L': jeu.CmdBaguette, 'T': jeu.CmdLancer,
+// commandesObjets : commande de chaque action d'objet (touches dans internal/reglages,
+// celles d'origine en regles/05 §4.2).
+var commandesObjets = map[string]jeu.TypeCommande{
+	"manger": jeu.CmdManger, "boire": jeu.CmdBoire, "lire": jeu.CmdLire, "laisser": jeu.CmdLaisser,
+	"brandir": jeu.CmdBrandir, "revetir": jeu.CmdRevetir, "enlever": jeu.CmdEnlever,
+	"enfiler": jeu.CmdEnfiler, "oter_anneau": jeu.CmdOterAnneau, "renommer": jeu.CmdRenommer,
+	"baguette": jeu.CmdBaguette, "lancer": jeu.CmdLancer,
 }
 
 const (
@@ -50,7 +52,7 @@ func (v *vuePartie) repondre(k Touche) {
 			rep.Lettre = k.Car
 		}
 	case jeu.QuestionDirection:
-		d, ok := direction(k)
+		d, ok := v.direction(k)
 		if !ok && k.Speciale != Echap {
 			return // l'original redemande
 		}

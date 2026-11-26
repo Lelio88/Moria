@@ -7,6 +7,7 @@ import (
 	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/reglages"
 )
 
 // Messages de la partie gérés par l'affichage (regles/05 §4.2).
@@ -64,31 +65,19 @@ func (v *vuePartie) toucher(k Touche) {
 		v.repondre(k)
 		return
 	}
-	if d, ok := direction(k); ok {
+	if d, ok := v.direction(k); ok {
 		v.jouer(jeu.Deplacer(d))
 		return
 	}
-	if c, ok := commandesObjets[k.Car]; ok {
-		v.jouer(jeu.Commande{Type: c})
+	if action, ok := v.a.r.ActionDe(k.Car); ok && k.Speciale == Aucune {
+		v.agir(action)
 		return
 	}
 	switch k.Car {
-	case 'i', '*':
+	case '*': // « * » fait aussi l'inventaire, quelle que soit la touche de « i »
 		v.inventaire()
-	case 'h':
-		if v.p.AuMagasin() {
-			v.magasin()
-		}
-	case '.':
-		v.jouer(jeu.Commande{Type: jeu.CmdAttendre})
-	case '<':
-		v.jouer(jeu.Commande{Type: jeu.CmdDescendre})
-	case '>':
-		v.jouer(jeu.Commande{Type: jeu.CmdMonter})
-	case 'Q', ctrlF: // correction de regles/05 B1 : l'aide annonce ^F, l'original n'acceptait que Q
-		if v.confirmer(msgTerminer) {
-			v.jouer(jeu.Commande{Type: jeu.CmdAbandonner})
-		}
+	case ctrlF: // correction de regles/05 B1 : l'aide annonce ^F, l'original n'acceptait que Q
+		v.agir("abandonner")
 	case ctrlS:
 		if v.confirmer(msgEnFinir) {
 			v.jouer(jeu.Commande{Type: jeu.CmdSuicider})
@@ -103,18 +92,8 @@ func (v *vuePartie) toucher(k Touche) {
 	case ctrlH:
 		v.a.manuel()
 		v.a.e.ClrScr()
-	case '?':
-		v.aide()
 	case ctrlT:
 		v.tableauDeChasse()
-	case 'c':
-		v.fiche()
-	case 's':
-		v.a.e.ClrScr()
-		v.a.afficherScores(-1)
-		v.a.e.GotoXY(65, Lignes)
-		v.a.encore()
-		v.a.e.ClrScr()
 	}
 	if k.Speciale == Effacement { // Ctrl+H arrive souvent comme la touche d'effacement
 		v.a.manuel()
@@ -122,15 +101,53 @@ func (v *vuePartie) toucher(k Touche) {
 	}
 }
 
-func direction(k Touche) (jeu.Direction, bool) {
+// agir exécute une action remappable (internal/reglages.Actions) hors déplacement.
+func (v *vuePartie) agir(action string) {
+	if c, ok := commandesObjets[action]; ok {
+		v.jouer(jeu.Commande{Type: c})
+		return
+	}
+	switch action {
+	case "inventaire":
+		v.inventaire()
+	case "magasin":
+		if v.p.AuMagasin() {
+			v.magasin()
+		}
+	case "attendre":
+		v.jouer(jeu.Commande{Type: jeu.CmdAttendre})
+	case "descendre":
+		v.jouer(jeu.Commande{Type: jeu.CmdDescendre})
+	case "monter":
+		v.jouer(jeu.Commande{Type: jeu.CmdMonter})
+	case "abandonner":
+		if v.confirmer(msgTerminer) {
+			v.jouer(jeu.Commande{Type: jeu.CmdAbandonner})
+		}
+	case "aide":
+		v.aide()
+	case "fiche":
+		v.fiche()
+	case "scores":
+		v.a.e.ClrScr()
+		v.a.afficherScores(-1)
+		v.a.e.GotoXY(65, Lignes)
+		v.a.encore()
+		v.a.e.ClrScr()
+	}
+}
+
+// direction lit une flèche ou la touche de direction des réglages (2, 4, 6, 8 d'origine).
+func (v *vuePartie) direction(k Touche) (jeu.Direction, bool) {
+	r := v.a.r
 	switch {
-	case k.Car == '2' || k.Speciale == FlecheBas:
+	case k.Speciale == FlecheBas || k.Speciale == Aucune && k.Car == r.Touche("bas"):
 		return jeu.Bas, true
-	case k.Car == '4' || k.Speciale == FlecheGauche:
+	case k.Speciale == FlecheGauche || k.Speciale == Aucune && k.Car == r.Touche("gauche"):
 		return jeu.Gauche, true
-	case k.Car == '6' || k.Speciale == FlecheDroite:
+	case k.Speciale == FlecheDroite || k.Speciale == Aucune && k.Car == r.Touche("droite"):
 		return jeu.Droite, true
-	case k.Car == '8' || k.Speciale == FlecheHaut:
+	case k.Speciale == FlecheHaut || k.Speciale == Aucune && k.Car == r.Touche("haut"):
 		return jeu.Haut, true
 	}
 	return 0, false
@@ -148,7 +165,7 @@ func (v *vuePartie) confirmer(question int) bool {
 	v.redessiner()
 	k := v.a.touche()
 	v.effacerMessage()
-	return k.Car == 'o' || k.Car == 'O'
+	return v.a.oui(k)
 }
 
 // rejouer applique les écritures du cœur à la ligne de messages.
@@ -312,6 +329,10 @@ func (v *vuePartie) barreEtat() {
 func (v *vuePartie) aide() {
 	e := v.a.e
 	e.ClrScr()
+	if !v.a.r.TouchesDOrigine() {
+		v.aideRemappee()
+		return
+	}
 	for n := msgAide1; n <= msgAideDerniere-1; n++ {
 		if n == msgAideDepl || n == msgAideCtrl {
 			e.WriteLn()
@@ -413,6 +434,27 @@ func (v *vuePartie) tableauDeChasse() {
 			e.Ecrire("  " + v.a.texte(langue.Nom("monstre", i)))
 			y++
 		}
+	}
+	e.GotoXY(65, Lignes)
+	v.a.encore()
+	e.ClrScr()
+}
+
+// aideRemappee remplace l'aide d'origine quand des touches ont été changées : chaque
+// commande avec sa touche actuelle, sur deux colonnes, puis les commandes Ctrl d'origine.
+func (v *vuePartie) aideRemappee() {
+	e := v.a.e
+	e.Ecrire(v.a.texte("aide.touches"))
+	e.WriteLn()
+	e.WriteLn()
+	for i, a := range reglages.Actions {
+		e.GotoXY(2+(i%2)*40, 3+i/2)
+		e.Ecrire(fmt.Sprintf("%c    %s", v.a.r.Touche(a.Nom), v.a.texte(langue.Cle("action."+a.Nom))))
+	}
+	e.GotoXY(1, 4+(len(reglages.Actions)+1)/2)
+	for n := msgAideCtrl; n <= msgAideDerniere-1; n++ {
+		v.a.msg(n)
+		e.WriteLn()
 	}
 	e.GotoXY(65, Lignes)
 	v.a.encore()

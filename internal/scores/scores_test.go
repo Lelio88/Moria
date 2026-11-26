@@ -76,3 +76,22 @@ func TestCharger_Enregistrer(t *testing.T) {
 		t.Fatal("un fichier mal formé doit être signalé")
 	}
 }
+
+func TestCheminPour(t *testing.T) {
+	base := filepath.Join("moria", "scores.json")
+	tests := []struct {
+		name, code, want string
+	}{
+		{name: "origine", code: "origine", want: base},
+		{name: "vide", code: "", want: base},
+		{name: "facile", code: "facile", want: filepath.Join("moria", "scores-facile.json")},
+		{name: "perso", code: "perso", want: filepath.Join("moria", "scores-perso.json")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := CheminPour(base, tt.code); got != tt.want {
+				t.Errorf("CheminPour = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

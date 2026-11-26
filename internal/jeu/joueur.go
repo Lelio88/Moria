@@ -88,6 +88,8 @@ type Creation struct {
 	// Force et Dex sont saisies hors personnage standard ; l'intelligence reçoit le reste
 	// des 44 points.
 	Force, Dex int
+	// Difficulte : leviers du remaster ; la valeur zéro donne le jeu d'origine.
+	Difficulte Difficulte
 }
 
 // Caracteristiques renvoie Force, Dextérité et Intelligence de la création.

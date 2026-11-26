@@ -86,7 +86,7 @@ func (p *Partie) finDuTour() {
 	switch {
 	case j.compteRegen == 0 && j.PV < j.PVMax:
 		j.PV++
-		j.compteRegen = (NiveauMax - p.Courant) / 2
+		j.compteRegen = p.diff.attenteRegen((NiveauMax - p.Courant) / 2)
 	case j.compteRegen > 0:
 		j.compteRegen--
 	}

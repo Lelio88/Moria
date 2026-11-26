@@ -3,24 +3,115 @@ package reglages
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
+
+	"github.com/Lelio88/moria/internal/jeu"
 )
 
 func TestCharger_Enregistrer(t *testing.T) {
 	chemin := filepath.Join(t.TempDir(), "moria", "reglages.json")
-	if r := Charger(chemin); r != ParDefaut() {
+	if r := Charger(chemin); !reflect.DeepEqual(r, ParDefaut()) {
 		t.Fatalf("fichier absent : %+v", r)
 	}
-	if err := (Reglages{Langue: "en"}).Enregistrer(chemin); err != nil {
+	r := ParDefaut()
+	r.Langue, r.Difficulte = "en", DifficultePerso
+	r.Perso = jeu.Difficulte{Apparitions: 75, Degats: 150, Nourriture: 100, Regeneration: 125}
+	r, _ = r.AvecTouche("manger", 'x')
+	if err := r.Enregistrer(chemin); err != nil {
 		t.Fatal(err)
 	}
-	if r := Charger(chemin); r.Langue != "en" {
-		t.Fatalf("relu %+v", r)
+	if relu := Charger(chemin); !reflect.DeepEqual(relu, r) {
+		t.Fatalf("relu %+v, écrit %+v", relu, r)
 	}
 	if err := os.WriteFile(chemin, []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if r := Charger(chemin); r != ParDefaut() {
+	if r := Charger(chemin); !reflect.DeepEqual(r, ParDefaut()) {
 		t.Fatal("un fichier illisible redonne les réglages par défaut")
+	}
+}
+
+func TestCharger_fichier_incoherent(t *testing.T) {
+	chemin := filepath.Join(t.TempDir(), "reglages.json")
+	brut := `{"langue":"fr","difficulte":"cauchemar","perso":{"apparitions":5000},
+		"touches":{"manger":"b","boire":"m","lire":"zz","inconnue":"k","haut":"w","bas":"w","aide":" "}}`
+	if err := os.WriteFile(chemin, []byte(brut), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := Charger(chemin)
+	if r.Difficulte != DifficulteOrigine {
+		t.Errorf("difficulté inconnue gardée : %q", r.Difficulte)
+	}
+	if r.Perso.Apparitions != jeu.DifficulteMax || r.Perso.Degats != 100 {
+		t.Errorf("leviers non bornés : %+v", r.Perso)
+	}
+	want := map[string]string{"manger": "b", "boire": "m"} // l'échange est permis
+	if !reflect.DeepEqual(r.Touches, want) {
+		t.Errorf("touches %v, want %v", r.Touches, want)
+	}
+}
+
+func TestDifficulteDeJeu(t *testing.T) {
+	perso := jeu.Difficulte{Apparitions: 25, Degats: 300, Nourriture: 50, Regeneration: 75}
+	tests := []struct {
+		name string
+		code string
+		want jeu.Difficulte
+	}{
+		{name: "origine", code: DifficulteOrigine, want: jeu.PreReglageOrigine},
+		{name: "facile", code: DifficulteFacile, want: jeu.PreReglageFacile},
+		{name: "difficile", code: DifficulteDifficile, want: jeu.PreReglageDifficile},
+		{name: "perso", code: DifficultePerso, want: perso},
+		{name: "vide", code: "", want: jeu.PreReglageOrigine},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := Reglages{Difficulte: tt.code, Perso: perso}
+			if got := r.DifficulteDeJeu(); got != tt.want {
+				t.Errorf("DifficulteDeJeu() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTouches(t *testing.T) {
+	r := ParDefaut()
+	if r.Touche("manger") != 'm' || !r.TouchesDOrigine() {
+		t.Fatal("touche d'origine attendue")
+	}
+	tests := []struct {
+		name   string
+		action string
+		k      rune
+		ok     bool
+	}{
+		{name: "libre", action: "manger", k: 'x', ok: true},
+		{name: "prise_par_boire", action: "manger", k: 'b', ok: false},
+		{name: "la_sienne", action: "manger", k: 'm', ok: true},
+		{name: "espace_refuse", action: "manger", k: ' ', ok: false},
+		{name: "etoile_reservee", action: "manger", k: '*', ok: false},
+		{name: "ctrl_refuse", action: "manger", k: 19, ok: false},
+		{name: "accent_refuse", action: "manger", k: 'é', ok: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, ok := r.AvecTouche(tt.action, tt.k); ok != tt.ok {
+				t.Errorf("AvecTouche(%s, %q) = %v, want %v", tt.action, tt.k, ok, tt.ok)
+			}
+		})
+	}
+	n, _ := r.AvecTouche("manger", 'x')
+	if r.Touche("manger") != 'm' {
+		t.Fatal("AvecTouche a modifié les réglages reçus")
+	}
+	if a, ok := n.ActionDe('x'); !ok || a != "manger" {
+		t.Fatalf("ActionDe('x') = %q", a)
+	}
+	if _, ok := n.ActionDe('m'); ok {
+		t.Fatal("'m' doit être libérée")
+	}
+	if n, _ = n.AvecTouche("manger", 'm'); !n.TouchesDOrigine() {
+		t.Fatalf("retour à l'origine : %v", n.Touches)
 	}
 }

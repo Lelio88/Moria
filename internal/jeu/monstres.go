@@ -111,7 +111,7 @@ func (p *Partie) apparitions() {
 		if p.porteAnneau(anneauMonstres) {
 			f *= 2
 		}
-		if p.g.Reel() >= float64(f)/100 {
+		if p.g.Reel() >= p.diff.chanceApparition(f) {
 			continue
 		}
 		m := p.creerMonstre(i, p.Courant)

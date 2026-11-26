@@ -64,7 +64,7 @@ const (
 // boire reproduit 0xC8DD : hydratation, effet, armure qui éclate, consommation, renommage.
 func (p *Partie) boire(o *Objet) {
 	j := &p.Joueur
-	j.compteurs[EffetSoif] += 200 + p.g.Intn(100)
+	j.compteurs[EffetSoif] += p.diff.apport(200 + p.g.Intn(100))
 	t := o.Type
 	if m, ok := messagesPotions[t]; ok {
 		if j.A(EffetHallucine) {
@@ -164,7 +164,7 @@ func (p *Partie) effetPotionSuite(t int) {
 	case potAveuglante:
 		j.activer(EffetAveugle, 200+g.Intn(100))
 	case potNourrissante:
-		j.Nourriture += 500 + g.Intn(100)
+		j.Nourriture += p.diff.apport(500 + g.Intn(100))
 	case potExperience:
 		p.gagnerNiveau()
 		if s, ok := PalierSuivant(j.NiveauXP); ok {
@@ -199,7 +199,7 @@ func (p *Partie) effetPotionFin(t int) {
 	switch t {
 	case potDesalterante:
 		assoiffe := j.Soif() < seuilPrefixeSoif
-		j.compteurs[EffetSoif] += 400 + g.Intn(200)
+		j.compteurs[EffetSoif] += p.diff.apport(400 + g.Intn(200))
 		// Correction de regles/02 B9 : « Ahh! » quand on avait soif, « Hips ! » sinon.
 		if assoiffe {
 			p.msg(msgAhh)

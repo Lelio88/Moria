@@ -3,10 +3,12 @@ package terminal
 import (
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/Lelio88/moria/internal/hasard"
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/reglages"
 	"github.com/Lelio88/moria/internal/scores"
 )
 
@@ -31,30 +33,55 @@ type Application struct {
 	console Console
 	cat     *langue.Catalogue
 	e       *Ecran
-	chemin  string // fichier des scores
-	table   scores.Table
+	chemin  string       // fichier des scores du jeu d'origine (scores.CheminPour donne les autres)
+	table   scores.Table // table de la difficulté choisie
 	graine  func() uint32
 	quitter bool
 	// cheminReglages : fichier des réglages ; vide, le menu des réglages n'apparaît pas.
 	cheminReglages string
+	r              reglages.Reglages // réglages en cours (difficulté, touches)
 }
 
-// AvecReglages active le menu des réglages, enregistrés dans chemin.
-func (a *Application) AvecReglages(chemin string) { a.cheminReglages = chemin }
-
-// NouvelleApplication prépare le programme. graine fournit la graine de chaque partie
-// (l'horloge dans cmd/moria, une valeur fixe dans les tests).
-func NouvelleApplication(c Console, cat *langue.Catalogue, cheminScores string, graine func() uint32) *Application {
-	return &Application{console: c, cat: cat, e: NouvelEcran(), chemin: cheminScores, graine: graine}
+// AvecReglages active le menu des réglages, enregistrés dans chemin, et applique ceux qui
+// y sont déjà (la langue est celle du catalogue reçu).
+func (a *Application) AvecReglages(chemin string) {
+	a.cheminReglages = chemin
+	a.r = reglages.Charger(chemin)
 }
 
-// Lancer exécute le menu d'accueil (0xF841) jusqu'à F, ou la fermeture du terminal.
-func (a *Application) Lancer() error {
-	t, err := scores.Charger(a.chemin)
+// cheminScores : fichier de la table de la difficulté choisie.
+func (a *Application) cheminScores() string { return scores.CheminPour(a.chemin, a.r.Difficulte) }
+
+// chargerTable lit la table de la difficulté choisie.
+func (a *Application) chargerTable() error {
+	t, err := scores.Charger(a.cheminScores())
 	if err != nil {
 		return err
 	}
 	a.table = t
+	return nil
+}
+
+// oui dit si la touche répond oui (« o » en français, « y » en anglais : touche.oui).
+func (a *Application) oui(k Touche) bool { return a.estLettre(k, "touche.oui") }
+
+func (a *Application) estLettre(k Touche, cle langue.Cle) bool {
+	l := []rune(a.texte(cle))
+	return len(l) == 1 && unicode.ToLower(k.Car) == l[0]
+}
+
+// NouvelleApplication prépare le programme. graine fournit la graine de chaque partie
+// (l'horloge dans cmd/moria, une valeur fixe dans les tests).
+func NouvelleApplication(c Console, cat *langue.Catalogue, cheminScores string, graine func() uint32) *Application {
+	return &Application{console: c, cat: cat, e: NouvelEcran(), chemin: cheminScores, graine: graine,
+		r: reglages.ParDefaut()}
+}
+
+// Lancer exécute le menu d'accueil (0xF841) jusqu'à F, ou la fermeture du terminal.
+func (a *Application) Lancer() error {
+	if err := a.chargerTable(); err != nil {
+		return err
+	}
 	for !a.quitter {
 		a.menu()
 		switch k := a.touche(); {
@@ -162,6 +189,7 @@ func (a *Application) jouer() error {
 	if a.quitter {
 		return nil
 	}
+	c.Difficulte = a.r.DifficulteDeJeu()
 	p := jeu.NouvellePartie(hasard.Nouveau(a.graine()), c)
 	a.e.ClrScr()
 	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(a.graine())}
@@ -217,10 +245,10 @@ func (a *Application) creer(nom string) jeu.Creation {
 	e.ClrScr()
 	e.Ecrire(a.texte("creation.standard"))
 	for !a.quitter {
-		switch k := a.touche(); k.Car {
-		case 'o', 'O':
+		switch k := a.touche(); {
+		case a.oui(k):
 			return jeu.Creation{Nom: nom, Standard: true}
-		case 'n', 'N':
+		case a.estLettre(k, "touche.non"):
 			if c, ok := a.repartir(nom); ok {
 				return c
 			}

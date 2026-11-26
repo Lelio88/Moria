@@ -53,8 +53,8 @@ jeu d'origine.
 | `internal/langue` | Résout les clés vers la langue choisie : `Msg(n)` = message n de l'original, `Nom(liste, i)` = nom d'un monstre ou d'un objet. Catalogues embarqués : `fr_origine.txt` (généré), `fr.txt` (textes de l'exécutable et du remaster), `en.txt` (repli sur le français). |
 | `cmd/moria` | Point d'entrée : langue (`MORIA_LANGUE`), chemin des scores, graine tirée de l'horloge (seul usage du temps). |
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
-| `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue pour l'instant ; jamais les règles. Fichier absent ou illisible = jeu d'origine. |
-| `internal/scores` | Quinze meilleures parties, classement de l'original ; fichier JSON `scores.json` dans `os.UserConfigDir()/moria` (l'ancien `MORIA4.SCR` perdait des entrées). |
+| `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
+| `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
 | `internal/affichage/terminal` | Écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), recopié par tcell (`Console`). Menu, nom, création, partie, fiche, aide, manuel, fin et scores. Testé avec une console qui rejoue des touches. |
 | `internal/affichage/fenetre` | Rendu Ebitengine : graphismes détaillés, même cœur. |
 
@@ -63,7 +63,8 @@ jeu d'origine.
 | Package | Peut importer | Ne doit jamais importer |
 |---|---|---|
 | `internal/jeu` | `hasard`, `langue` (clés seulement), stdlib pure | `affichage/*`, `reglages`, `os`, `time`, `math/rand`, tcell, Ebitengine |
-| `internal/affichage/*` | `jeu`, `langue`, `reglages`, sa bibliothèque de rendu | l'autre affichage |
+| `internal/affichage/*` | `jeu`, `langue`, `reglages`, `scores`, sa bibliothèque de rendu | l'autre affichage |
+| `internal/reglages` | `jeu` (le type `Difficulte` et ses préréglages), stdlib | `affichage/*`, `langue` |
 | `internal/origine` | stdlib | `jeu` (il ne sert qu'à l'outillage) |
 | `cmd/extraire` | `origine` | `jeu`, `langue` (il écrit leurs fichiers, ne les importe pas) |
 | `cmd/moria` | tout `internal/` | — |
@@ -92,7 +93,24 @@ jeu d'origine.
 
 | Réglage | Où | Effet |
 |---|---|---|
-| Langue | menu d'accueil, `R` ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français) |
+| Langue | menu `R` → 1 ; variable `MORIA_LANGUE` | catalogue de `internal/langue` (`fr`, `en` ; une clé non traduite retombe sur le français). Les réponses O/N suivent la langue (`touche.oui`, `touche.non` : Y/N en anglais). |
+| Difficulté | menu `R` → 2 | `jeu.Difficulte`, quatre leviers en % de l'original (voir ci-dessous) ; la table des scores est celle de la difficulté choisie, qu'elle nomme en titre. Une table illisible annule le choix (le jeu doit toujours redémarrer). Les dégâts des potions, parchemins, anneaux et chutes ne suivent pas le levier « Dégâts reçus ». |
+| Touches | menu `R` → 3 | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
+
+**Leviers de difficulté** (`internal/jeu/difficulte.go`). À 100 %, chaque formule rend la valeur
+d'origine sans tirer un nombre de plus : Origine est le jeu d'origine graine pour graine
+(test `TestDifficulte_origine_rejoue_la_meme_partie`).
+
+| Levier | Agit sur | Facile | Origine | Difficile |
+|---|---|---|---|---|
+| Apparitions | chance de chaque espèce ordinaire (0x3544) | 50 % | 100 % | 150 % |
+| Dégâts reçus | coups des monstres, souffle du dragon, pièges (un coup qui porte coûte au moins 1 PV) | 75 % | 100 % | 125 % |
+| Nourriture et eau | rations, fontaines, potions nourrissante et désaltérante, eau de toute potion | 150 % | 100 % | 75 % |
+| Régénération | période entre deux PV regagnés, divisée par le levier (agit aussi aux niveaux 14 et 15) | 200 % | 100 % | 50 % |
+
+Personnalisée : chaque levier de 25 à 300 %, par pas de 25. La faim se règle par ce que
+rapportent repas et boissons, pas par son rythme : les apparitions sont cadencées sur le
+compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monstres.
 
 ## Stratégie de test
 
@@ -112,6 +130,10 @@ jeu d'origine.
 - ❌ `math/rand`, `time.Now()` ou une lecture de fichier dans `internal/jeu`.
 - ❌ Un texte affiché au joueur écrit en dur dans le code.
 - ❌ « Améliorer » une règle d'origine sans qu'elle soit un bug documenté ou une option de difficulté.
+- ❌ Une touche de commande de partie écrite en dur dans un affichage : elle passe par
+  `reglages.Actions` (sinon le remappage l'ignore).
+- ❌ Un levier de difficulté qui, à 100 %, change une valeur ou tire un nombre au hasard de
+  plus ou de moins : Origine doit rester le jeu d'origine graine pour graine.
 - ❌ Modifier un fichier de `legacy/` ou retirer `.gitattributes`.
 - ❌ Piloter DOSBox-X au premier plan (SendKeys, capture du bureau visible).
 

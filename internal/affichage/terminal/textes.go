@@ -6,6 +6,7 @@ import (
 
 	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/reglages"
 	"github.com/Lelio88/moria/internal/scores"
 )
 
@@ -82,6 +83,9 @@ func (a *Application) afficherScores(surligne int) {
 	e.Ecrire("│")
 	e.GotoXY(34, y)
 	a.msg(msgTableScores)
+	if a.r.Difficulte != reglages.DifficulteOrigine {
+		e.Ecrire(" (" + a.texte(langue.Cle("difficulte."+a.r.Difficulte)) + ")")
+	}
 	e.GotoXY(Colonnes, y)
 	e.Ecrire("│")
 	y++
@@ -146,7 +150,7 @@ func (a *Application) finDePartie(nom string, fin jeu.Fin) error {
 		s := scores.Entree{Nom: nom, Niveau: fin.Niveau, Or: fin.Or, Cause: int(fin.Cause)}
 		a.table = a.table.Inserer(s)
 		if rang = a.table.Rang(s); rang >= 0 {
-			if err := a.table.Enregistrer(a.chemin); err != nil {
+			if err := a.table.Enregistrer(a.cheminScores()); err != nil {
 				return err
 			}
 		}

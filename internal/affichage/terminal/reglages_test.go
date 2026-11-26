@@ -1,0 +1,129 @@
+package terminal
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/Lelio88/moria/internal/jeu"
+	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/reglages"
+	"github.com/Lelio88/moria/internal/scores"
+)
+
+// lancerAvecReglages lance l'application avec un fichier de réglages dans dir.
+func lancerAvecReglages(t *testing.T, dir, code string, k []Touche) *consoleDeTest {
+	t.Helper()
+	cat, err := langue.Charger(code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &consoleDeTest{touches: k}
+	app := NouvelleApplication(c, cat, filepath.Join(dir, "scores.json"), func() uint32 { return 42 })
+	app.AvecReglages(filepath.Join(dir, "r.json"))
+	if err := app.Lancer(); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func suicide(nom string) []Touche {
+	var k []Touche
+	k = append(k, touches("J")...)
+	k = append(k, touches(nom, Entree)...)
+	k = append(k, touches("o")...)
+	return append(k, Touche{Car: ctrlS}, Touche{Car: 'o'}, Touche{Car: ' '})
+}
+
+func TestReglages_difficulte_et_sa_table(t *testing.T) {
+	dir := t.TempDir()
+	k := touches("R22x") // réglages, difficulté, Facile, retour
+	k = append(k, suicide("Bilbo")...)
+	k = append(k, touches("F")...)
+	c := lancerAvecReglages(t, dir, "fr", k)
+	if !c.vu("2   Difficulté    : Facile") {
+		t.Fatal("difficulté Facile non affichée")
+	}
+	if !c.vu("(Facile)") {
+		t.Fatal("la table des scores ne nomme pas sa difficulté")
+	}
+	facile, err := scores.Charger(filepath.Join(dir, "scores-facile.json"))
+	if err != nil || len(facile) != 1 {
+		t.Fatalf("table facile %+v, %v", facile, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "scores.json")); !os.IsNotExist(err) {
+		t.Fatal("la table d'origine ne doit pas recevoir une partie facile")
+	}
+	if r := reglages.Charger(filepath.Join(dir, "r.json")); r.Difficulte != reglages.DifficulteFacile {
+		t.Fatalf("réglage non enregistré : %+v", r)
+	}
+}
+
+func TestReglages_difficulte_personnalisee(t *testing.T) {
+	dir := t.TempDir()
+	// réglages, difficulté, Personnalisée ; levier 2, +, + ; levier 4, - ; retour, retour, fin
+	c := lancerAvecReglages(t, dir, "fr", touches("R242++4-xxF"))
+	r := reglages.Charger(filepath.Join(dir, "r.json"))
+	want := jeu.Difficulte{Apparitions: 100, Degats: 150, Nourriture: 100, Regeneration: 75}
+	if r.Difficulte != reglages.DifficultePerso || r.Perso != want {
+		t.Fatalf("réglages %+v", r)
+	}
+	if !c.vu("Dégâts reçus               150 %") {
+		t.Fatal("levier non affiché")
+	}
+}
+
+func TestReglages_touches_changees_en_partie(t *testing.T) {
+	dir := t.TempDir()
+	// réglages, touches ; « aide » (lettre x) prend « w » ; « m » refusée pour « boire » (j)
+	k := touches("R3")
+	k = append(k, touches("xw")...)
+	k = append(k, touches("jm")...)
+	k = append(k, Touche{Speciale: Echap}, Touche{Car: 'x'})
+	k = append(k, touches("J")...)
+	k = append(k, touches("Sam", Entree)...)
+	k = append(k, touches("o?w")...)
+	k = append(k, Touche{Car: ' '})
+	k = append(k, Touche{Car: ctrlS}, Touche{Car: 'o'}, Touche{Car: ' '}, Touche{Car: 'F'})
+	c := lancerAvecReglages(t, dir, "fr", k)
+	if !c.vu("Touche déjà prise ou réservée.") {
+		t.Fatal("la touche prise devait être refusée")
+	}
+	if !c.vu("3   Touches       : modifiées") {
+		t.Fatal("touches modifiées non signalées")
+	}
+	if !c.vu("Commandes (touches changées dans les réglages) :") || !c.vu("w    liste des commandes") {
+		t.Fatal("l'aide doit montrer les touches actuelles, ouverte par la nouvelle touche")
+	}
+	if c.vu(" 4 ◄  mouvement vers la gauche") {
+		t.Fatal("« ? » ne doit plus ouvrir l'aide")
+	}
+}
+
+func TestReponses_oui_en_anglais(t *testing.T) {
+	dir := t.TempDir()
+	var k []Touche
+	k = append(k, touches("J")...)
+	k = append(k, touches("Sam", Entree)...)
+	k = append(k, touches("y")...)
+	k = append(k, Touche{Car: ctrlS}, Touche{Car: 'y'}, Touche{Car: ' '}, Touche{Car: 'F'})
+	lancerAvecReglages(t, dir, "en", k)
+	tab, err := scores.Charger(filepath.Join(dir, "scores.json"))
+	if err != nil || len(tab) != 1 || tab[0].Cause != 's' {
+		t.Fatalf("« y » doit valider la création et le suicide : %+v, %v", tab, err)
+	}
+}
+
+func TestReglages_table_illisible_ne_change_pas_la_difficulte(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "scores-facile.json"), []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := lancerAvecReglages(t, dir, "fr", touches("R22 xF"))
+	if !c.vu("Table des scores de cette difficulté illisible : choix annulé.") {
+		t.Fatal("table illisible non signalée")
+	}
+	if r := reglages.Charger(filepath.Join(dir, "r.json")); r.Difficulte != reglages.DifficulteOrigine {
+		t.Fatalf("la difficulté ne devait pas changer : %+v", r)
+	}
+}
