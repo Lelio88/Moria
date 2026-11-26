@@ -67,6 +67,7 @@ gofmt -l . && go vet ./...                 # format + analyse
 go test -race -cover ./...                 # tests (graine fixe ; propriétés réduites sous -race)
 go test -count=1 -run faisables ./internal/jeu   # faisabilité complète : 10 000 graines × 15 niveaux
 go run ./cmd/extraire                       # régénère textes et tables depuis legacy/MORIA4.DON
+go run ./cmd/icone internal/affichage/fenetre/icone   # redessine le logo (Silmaril)
 cd _outils/desasm && go run annote.go ../../legacy/MORIA4.COM ../../legacy/MORIA4.DON .   # désassemblage commenté (local)
 pwsh -File _outils/pilote.ps1 start|keys <texte>|key <nom>|shot <png>|stop                 # banc DOSBox-X (local)
 pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|stop       # moria.exe en fenêtre, bureau caché (local)

@@ -95,6 +95,10 @@ func Lancer(titre string, executer func(ecrans.Console) error) error {
 	if err != nil {
 		return err
 	}
+	icones, err := chargerIcones()
+	if err != nil {
+		return err
+	}
 	f := &Fenetre{
 		touches: make(chan ecrans.Touche, capaciteTouches),
 		fermee:  make(chan struct{}),
@@ -105,6 +109,7 @@ func Lancer(titre string, executer func(ecrans.Console) error) error {
 		f.errEcran = executer(f)
 	}()
 	ebiten.SetWindowTitle(titre)
+	ebiten.SetWindowIcon(icones)
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetWindowSize(tailleInitiale())

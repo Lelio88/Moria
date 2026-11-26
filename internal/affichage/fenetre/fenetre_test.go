@@ -253,3 +253,23 @@ func TestFenetre_fermee_rend_fermeture_et_montrer_concurrent(t *testing.T) {
 		t.Errorf("fenêtre fermée : touche = %+v, attendu Fermeture", k)
 	}
 }
+
+func TestIcones_toutes_tailles(t *testing.T) {
+	icones, err := chargerIcones()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tailles := map[int]bool{}
+	for _, i := range icones {
+		b := i.Bounds()
+		if b.Dx() != b.Dy() {
+			t.Errorf("icône non carrée : %v", b)
+		}
+		tailles[b.Dx()] = true
+	}
+	for _, n := range []int{16, 32, 48, 256} {
+		if !tailles[n] {
+			t.Errorf("taille %d absente", n)
+		}
+	}
+}
