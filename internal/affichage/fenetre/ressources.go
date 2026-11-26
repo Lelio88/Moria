@@ -129,6 +129,9 @@ func (r *ressources) dessiner(dst *ebiten.Image, ordres []ordre) {
 			vector.FillRect(dst, float32(o.x), float32(o.y), float32(o.l), float32(o.h), voilee(o.teinte, o.voile), false)
 		case ordreTexte:
 			op := &text.DrawOptions{}
+			if o.echelle > 1 {
+				op.GeoM.Scale(o.echelle, o.echelle)
+			}
 			op.GeoM.Translate(float64(o.x), float64(o.y))
 			op.ColorScale.ScaleWithColor(voilee(o.teinte, o.voile))
 			text.Draw(dst, o.texte, r.police, op)

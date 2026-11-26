@@ -113,8 +113,14 @@ func (a *Application) Lancer() error {
 	}
 	for !a.quitter {
 		a.musique = Musique{Genre: MusiqueMenu}
-		a.menu()
-		switch k := a.touche(); {
+		var k Touche
+		if a.r.Remaster() {
+			k = a.toucheAccueil()
+		} else {
+			a.menu()
+			k = a.touche()
+		}
+		switch {
 		case k.Speciale == Fermeture:
 			return nil
 		case a.estLettre(k, "touche.menu.explications"):

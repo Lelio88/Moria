@@ -24,7 +24,9 @@ type instantane struct {
 	panneau *ecrans.Panneau // jamais modifié une fois joint à l'écran : partagé sans copie
 	// inventaire : l'écran « i » (inventaire.go), dessiné à la place du texte s'il est là
 	inventaire *ecrans.Inventaire
-	rendu      ecrans.Rendu
+	// accueil : un menu du Remaster (menu3d.go), dessiné à la place du texte s'il est là
+	accueil *ecrans.Accueil
+	rendu   ecrans.Rendu
 }
 
 func copier(e *ecrans.Ecran) instantane {
@@ -37,6 +39,7 @@ func copier(e *ecrans.Ecran) instantane {
 	v.cx, v.cy = e.Curseur()
 	v.panneau = e.Panneau()
 	v.inventaire = e.Inventaire()
+	v.accueil = e.Accueil()
 	v.rendu = e.Rendu()
 	return v
 }
@@ -66,6 +69,7 @@ type ordre struct {
 	texte   string
 	teinte  teinte
 	voile   float32 // transparence de 0 (opaque) à 1 (invisible) : fondus des animations
+	echelle float64 // texte agrandi (titres des menus) ; 0 ou 1 : taille normale
 }
 
 // plan : les ordres de dessin d'un écran, et son curseur à part (il clignote).
@@ -174,4 +178,10 @@ func caractere(out []ordre, k ecrans.Cellule, px, py, l int) []ordre {
 
 func curseur(px, y, l int) ordre {
 	return ordre{genre: ordreCurseur, x: px, y: y*cote - epaisseurCurs, l: l, h: epaisseurCurs}
+}
+
+// texteSeul : un écran de texte (menu, fiche, réglages…), sans partie, inventaire ni menu du
+// Remaster : il se pose sur le fond animé.
+func (v *instantane) texteSeul() bool {
+	return v.panneau == nil && v.inventaire == nil && v.accueil == nil
 }

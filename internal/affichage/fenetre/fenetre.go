@@ -189,6 +189,8 @@ type jeuEbiten struct {
 	son *sonorisation
 	// v3d : la vue première personne (vue3d_fenetre.go).
 	v3d etat3D
+	// fond : le couloir animé des menus du Remaster (menu3d.go).
+	fond fondMenu
 }
 
 // Update lit le clavier et transmet les touches ; il arrête la boucle quand les écrans ont
@@ -256,6 +258,15 @@ func (j *jeuEbiten) souris() (ecrans.Touche, bool) {
 	x, y := ebiten.CursorPosition()
 	if inv := j.vue.inventaire; inv != nil {
 		return j.sourisInventaire(inv, x, y)
+	}
+	if j.vue.accueil != nil { // un clic sur une entrée du menu la valide
+		if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+			return ecrans.Touche{}, false
+		}
+		if z, ok := zoneEn(j.zones, x, y, zoneMenu); ok {
+			return ecrans.Touche{Speciale: ecrans.ClicMenu, Rang: z.rang}, true
+		}
+		return ecrans.Touche{}, false
 	}
 	j.glisse = glisse{}
 	if _, dy := ebiten.Wheel(); dy != 0 {
@@ -338,6 +349,22 @@ func (j *jeuEbiten) composer(dst *ebiten.Image) {
 	if j.vue.panneau != nil && !j.scene.finie(j.image) {
 		c = j.scene.calques(j.image)
 	}
+	if acc := j.vue.accueil; acc != nil { // un menu du Remaster, sur le couloir ou la partie
+		if acc.SurPartie && j.v3d.active {
+			j.r.dessiner(dst, j.v3d.dessiner(dst, j.image, point{}, nil, j.vue.rendu.Animations))
+			j.r.dessiner(dst, []ordre{{genre: ordreRect, l: largeurCanevas, h: hauteurCanevas, teinte: teinteNoir,
+				voile: 1 - voilePause}})
+		} else {
+			j.fond.dessiner(dst, j.v3d.rendeur, j.image)
+		}
+		dst.DrawImage(j.couche, nil)
+		j.fond.dessinerLogo(dst, acc)
+		return
+	}
+	if j.vue.texteSeul() && j.v3d.rendeur != nil { // écrans de texte : sur le couloir, dans une carte
+		j.fond.dessiner(dst, j.v3d.rendeur, j.image)
+		j.r.dessiner(dst, carteTexte())
+	}
 	enVue3D := j.vue.panneau != nil && j.vue.panneau.Vue3D != nil
 	if !enVue3D { // en première personne, la vue couvre tout : ni texte, ni panneau
 		op := &ebiten.DrawImageOptions{}
@@ -404,6 +431,12 @@ func decaler(ordres []ordre, d point) []ordre {
 func (j *jeuEbiten) redessiner() {
 	j.canevas.Clear()
 	j.couche.Clear()
+	if acc := j.vue.accueil; acc != nil {
+		pa := planAccueil(acc)
+		j.r.dessiner(j.couche, pa.ordres)
+		j.curseur, j.zones = ordre{}, pa.zones
+		return
+	}
 	if inv := j.vue.inventaire; inv != nil {
 		pi := planifierInventaire(inv, j.ihm)
 		j.r.dessiner(j.canevas, pi.ordres)

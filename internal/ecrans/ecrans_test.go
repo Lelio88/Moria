@@ -19,7 +19,8 @@ type consoleDeTest struct {
 	vusPanneaux []*Panneau // panneau de chaque écran montré (nil hors partie)
 	// vusInventaires : inventaire de chaque écran montré (nil hors écran « i »)
 	vusInventaires []*Inventaire
-	vusRendus      []Rendu // réglages d'affichage joints à chaque écran montré
+	vusRendus      []Rendu    // réglages d'affichage joints à chaque écran montré
+	vusAccueils    []*Accueil // menus du Remaster joints à chaque écran montré
 }
 
 func (c *consoleDeTest) Montrer(e *Ecran) {
@@ -32,6 +33,7 @@ func (c *consoleDeTest) Montrer(e *Ecran) {
 	c.vusPanneaux = append(c.vusPanneaux, e.Panneau())
 	c.vusInventaires = append(c.vusInventaires, e.Inventaire())
 	c.vusRendus = append(c.vusRendus, e.Rendu())
+	c.vusAccueils = append(c.vusAccueils, e.Accueil())
 }
 
 func (c *consoleDeTest) Touche() Touche {
@@ -282,6 +284,35 @@ func TestTalents_tiennent_sur_une_ligne(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func TestAccueil_remaster_au_clavier(t *testing.T) {
+	// ↓ ↑ ↑ : on fait le tour jusqu'à « Quitter », la dernière entrée ; Entrée quitte.
+	c := lancerRemaster(t, filepath.Join(t.TempDir(), "s.json"),
+		[]Touche{{Speciale: FlecheBas}, {Speciale: FlecheHaut}, {Speciale: FlecheHaut}, {Speciale: Entree}})
+	if len(c.vusAccueils) == 0 || c.vusAccueils[0] == nil {
+		t.Fatal("le menu d'accueil du Remaster est joint à l'écran")
+	}
+	acc := c.vusAccueils[0]
+	if acc.Titre != "MORIA" || acc.Entrees[0] != "Jouer" || acc.Entrees[len(acc.Entrees)-1] != "Quitter" {
+		t.Errorf("menu %+v", acc)
+	}
+	dernier := c.vusAccueils[len(c.vusAccueils)-1]
+	if dernier == nil || dernier.Choix != len(dernier.Entrees)-1 {
+		t.Errorf("↑ depuis la première entrée revient à la dernière : %+v", dernier)
+	}
+	if !c.vu("MORIA  (TM)") {
+		t.Error("le texte d'origine reste sous le menu")
+	}
+}
+
+func TestAccueil_origine_sans_menu_remaster(t *testing.T) {
+	c := lancer(t, filepath.Join(t.TempDir(), "s.json"), touches("F"))
+	for _, a := range c.vusAccueils {
+		if a != nil {
+			t.Fatal("l'Origine 1986 garde le menu d'origine")
 		}
 	}
 }

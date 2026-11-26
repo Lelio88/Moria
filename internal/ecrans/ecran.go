@@ -53,6 +53,8 @@ type Ecran struct {
 	rendu   Rendu    // réglages d'affichage (animations.go), joints à chaque écran montré
 	// inventaire : l'écran « i » vu par la fenêtre (inventaire.go), effacé par ClrScr
 	inventaire *Inventaire
+	// accueil : un menu du Remaster vu par la fenêtre (accueil.go), effacé par ClrScr
+	accueil *Accueil
 }
 
 // NouvelEcran renvoie un écran effacé, curseur en (1, 1).
@@ -72,6 +74,7 @@ func (e *Ecran) ClrScr() {
 	e.x, e.y = 1, 1
 	e.panneau = nil
 	e.inventaire = nil
+	e.accueil = nil
 }
 
 // AvecPanneau joint à l'écran le panneau de la partie. Le panneau n'est plus modifié

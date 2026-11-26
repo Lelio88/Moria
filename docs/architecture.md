@@ -181,6 +181,15 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
 - **Poupée** (`poupee.go`, pièces dans `poupee/`, CC0, `poupee/SOURCES.md`) : corps de la race,
   cape, armure, gantelets (une seule image : leur type resterait secret), heaume, arme en
   main, superposés ; elle remplace la tuile du joueur sur la carte, glissés compris.
+- **Menus du Remaster** (`ecrans/accueil.go`, `fenetre/menu3d.go`) : le menu d'accueil et la
+  pause sont des `ecrans.Accueil` (titre, entrées, choix, aide) joints à l'écran, que la
+  fenêtre dessine en grand ; ↑ ↓ et Entrée, un clic sur une entrée (`ClicMenu`), et au menu
+  d'accueil les lettres d'origine comme raccourcis. L'écran garde le texte d'origine dessous.
+  Le menu d'accueil, comme tous les écrans de texte (réglages, scores, crédits, création…),
+  se pose sur un couloir rendu par le moteur de la vue (`sceneCouloir`, caméra qui avance et
+  change de décor à chaque tour, après un fondu ; tout dépend du numéro de l'image) ; les
+  écrans de texte dans une carte sombre au liseré doré. La pause se pose sur la vue de la
+  partie, figée et assombrie. Le terminal garde le menu de 1986.
 - **Écran d'inventaire** (`inventaire.go`) : quand l'écran « i » porte un `ecrans.Inventaire`,
   la fenêtre dessine, au lieu de la liste de l'original (que garde le terminal), trois cartes :
   la fiche du personnage (poupée en grand, emplacements), le sac en grille (cases réduites
