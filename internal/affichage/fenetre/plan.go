@@ -22,7 +22,9 @@ type instantane struct {
 	cases   [ecrans.Lignes][ecrans.Colonnes]ecrans.Cellule
 	cx, cy  int             // curseur 1-based
 	panneau *ecrans.Panneau // jamais modifié une fois joint à l'écran : partagé sans copie
-	rendu   ecrans.Rendu
+	// inventaire : l'écran « i » (inventaire.go), dessiné à la place du texte s'il est là
+	inventaire *ecrans.Inventaire
+	rendu      ecrans.Rendu
 }
 
 func copier(e *ecrans.Ecran) instantane {
@@ -34,6 +36,7 @@ func copier(e *ecrans.Ecran) instantane {
 	}
 	v.cx, v.cy = e.Curseur()
 	v.panneau = e.Panneau()
+	v.inventaire = e.Inventaire()
 	v.rendu = e.Rendu()
 	return v
 }
@@ -142,6 +145,10 @@ func ligneDeTuiles(out []ordre, v *instantane, y int) []ordre {
 				out = append(out, ordre{genre: ordreTuile, x: px, y: py, l: cote, h: cote, image: fond,
 					revele: k.Couleur == ecrans.VertClair})
 			}
+		}
+		if v.panneau != nil && k.Tuile == (ecrans.Tuile{Genre: ecrans.TuileJoueur, Code: ecrans.JoueurNormal}) {
+			out = append(out, ordresPoupee(v.panneau.Poupee, px, py, cote)...) // le héros équipé
+			continue
 		}
 		if nom, ok := nomImage(k.Tuile); ok {
 			out = append(out, ordre{genre: ordreTuile, x: px, y: py, l: cote, h: cote,

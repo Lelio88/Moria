@@ -51,6 +51,8 @@ type Ecran struct {
 	couleur Couleur
 	panneau *Panneau // panneau de la partie (panneau.go), effacé par ClrScr
 	rendu   Rendu    // réglages d'affichage (animations.go), joints à chaque écran montré
+	// inventaire : l'écran « i » vu par la fenêtre (inventaire.go), effacé par ClrScr
+	inventaire *Inventaire
 }
 
 // NouvelEcran renvoie un écran effacé, curseur en (1, 1).
@@ -69,6 +71,7 @@ func (e *Ecran) ClrScr() {
 	}
 	e.x, e.y = 1, 1
 	e.panneau = nil
+	e.inventaire = nil
 }
 
 // AvecPanneau joint à l'écran le panneau de la partie. Le panneau n'est plus modifié

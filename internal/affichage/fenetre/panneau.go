@@ -48,6 +48,7 @@ type zone struct {
 	lettre     rune
 	rang       int
 	bulle      string // texte complet montré au survol, s'il y en a un
+	image      string // icône de l'objet, dessinée sous la souris pendant un glissé
 }
 
 func (z zone) contient(x, y int) bool {
@@ -114,7 +115,7 @@ func planifierPanneau(pn *ecrans.Panneau, e ihm) planPanneau {
 	etat(&p, pn)
 	sac(&p, pn)
 	if pn.Menu != nil {
-		menu(&p, pn, e.ancre)
+		menuEn(&p, pn.Menu, e.ancre)
 	}
 	return p
 }
@@ -258,15 +259,14 @@ func objet(p *planPanneau, x, y, cars int, texte string, l ecrans.LigneObjet, t 
 }
 
 // menu : la boîte des actions, ouverte au-dessus du dernier clic, gardée dans le canevas.
-func menu(p *planPanneau, pn *ecrans.Panneau, a point) {
-	m := pn.Menu
+func menuEn(p *planPanneau, m *ecrans.Menu, a point) {
 	larg := 0
 	for _, e := range m.Entrees {
 		larg = max(larg, len([]rune(e)))
 	}
 	l, h := (larg+2)*largeurTexte, len(m.Entrees)*cote+2*margePanneau
-	x := min(max(a.x, 0), largeurCanevas-l)
-	y := min(max(a.y-h, 0), hauteurCanevas-h)
+	x := min(max(a.x, epaisseurTrait), largeurCanevas-l-epaisseurTrait) // cadre compris
+	y := min(max(a.y-h, epaisseurTrait), hauteurCanevas-h-epaisseurTrait)
 	p.rect(x-epaisseurTrait, y-epaisseurTrait, l+2*epaisseurTrait, h+2*epaisseurTrait, teinteCadre)
 	p.rect(x, y, l, h, teinteFond)
 	for i, e := range m.Entrees {
@@ -294,13 +294,14 @@ func envelopper(s string, n int) []string {
 	return append(out, string(r))
 }
 
-// tronquer garde n caractères au plus, le dernier remplacé par « … » s'il en manque.
+// tronquer garde n caractères au plus, le dernier remplacé par « » » s'il en manque (la
+// police VGA n'a pas « … »).
 func tronquer(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n || n <= 0 {
 		return s
 	}
-	return string(r[:n-1]) + "…"
+	return string(r[:n-1]) + "»"
 }
 
 // zoneEn : la zone la plus haute (dernière dessinée) sous (x, y).
@@ -337,7 +338,7 @@ func clic(zones []zone, menuOuvert bool, x, y int) (ecrans.Touche, bool) {
 // bulle : le texte à montrer sous la souris : un texte tronqué du panneau, ou ce que montre
 // la case de carte survolée.
 func bulle(v *instantane, zones []zone, x, y int) string {
-	if v.panneau != nil && v.panneau.Menu != nil {
+	if v.panneau != nil && v.panneau.Menu != nil || v.inventaire != nil && v.inventaire.Menu != nil {
 		return "" // le menu ouvert recouvre tout
 	}
 	if z, ok := zoneEn(zones, x, y, zoneObjet, zoneBulle); ok {

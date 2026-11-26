@@ -63,11 +63,7 @@ func (v *vuePartie) cliquer(l rune) {
 		return
 	}
 	actions := v.actionsPour(o)
-	entrees := make([]string, len(actions))
-	for i, a := range actions {
-		entrees[i] = fmt.Sprintf("%d  %s", i+1, v.a.texte(langue.Cle("action."+a)))
-	}
-	v.menu = &Menu{Lettre: l, Entrees: entrees}
+	v.menu = v.menuDe(o, l)
 	v.redessiner()
 	k := v.a.touche()
 	v.menu = nil
@@ -79,6 +75,16 @@ func (v *vuePartie) cliquer(l rune) {
 	case k.Speciale == ClicObjet:
 		v.cliquer(k.Car)
 	}
+}
+
+// menuDe : le menu des actions de l'objet o, de lettre l.
+func (v *vuePartie) menuDe(o *jeu.Objet, l rune) *Menu {
+	actions := v.actionsPour(o)
+	entrees := make([]string, len(actions))
+	for i, a := range actions {
+		entrees[i] = fmt.Sprintf("%d  %s", i+1, v.a.texte(langue.Cle("action."+a)))
+	}
+	return &Menu{Lettre: l, Entrees: entrees}
 }
 
 // executer joue l'action choisie au menu sur l'objet o, comme au clavier.

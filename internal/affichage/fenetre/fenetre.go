@@ -157,6 +157,7 @@ type jeuEbiten struct {
 	// après la lumière), les calques de lumière, l'image des bords rouges, l'image de
 	// travail du filtre et son shader.
 	scene   scene
+	glisse  glisse // objet de l'inventaire en cours de glissé
 	couche  *ebiten.Image
 	lumiere calquesLumiere
 	rougeur *ebiten.Image
@@ -190,9 +191,44 @@ func (j *jeuEbiten) Update() error {
 	return nil
 }
 
+// glisse : un objet saisi dans l'inventaire, bouton tenu.
+type glisse struct {
+	actif  bool
+	lettre rune
+	x0, y0 int
+	image  string
+}
+
+// sourisInventaire : saisir un objet, le lâcher sur une cible (ou cliquer), choisir au menu.
+func (j *jeuEbiten) sourisInventaire(inv *ecrans.Inventaire, x, y int) (ecrans.Touche, bool) {
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		if inv.Menu != nil {
+			return clic(j.zones, true, x, y)
+		}
+		if z, ok := zoneEn(j.zones, x, y, zoneObjet); ok {
+			j.glisse = glisse{actif: true, lettre: z.lettre, x0: x, y0: y, image: z.image}
+		}
+		return ecrans.Touche{}, false
+	}
+	if !j.glisse.actif || !inpututil.IsMouseButtonJustReleased(ebiten.MouseButtonLeft) {
+		return ecrans.Touche{}, false
+	}
+	g := j.glisse
+	j.glisse = glisse{}
+	t, ok := lacher(j.zones, g.lettre, g.x0, g.y0, x, y)
+	if ok && t.Speciale == ecrans.ClicObjet {
+		j.ihm.ancre = point{x, y}
+	}
+	return t, ok
+}
+
 // souris : la molette sur le journal le fait défiler ; un clic gauche devient une touche.
 func (j *jeuEbiten) souris() (ecrans.Touche, bool) {
 	x, y := ebiten.CursorPosition()
+	if inv := j.vue.inventaire; inv != nil {
+		return j.sourisInventaire(inv, x, y)
+	}
+	j.glisse = glisse{}
 	if _, dy := ebiten.Wheel(); dy != 0 {
 		if _, ok := zoneEn(j.zones, x, y, zoneJournal); ok {
 			if dy > 0 {
@@ -251,7 +287,9 @@ func (j *jeuEbiten) nouvelEcran() {
 	}
 	j.lumiere.remplir(eclairer(pn))
 	if pn.Lot != j.scene.lot {
-		j.scene = scene{lot: pn.Lot, debut: j.image, anims: pn.Animations, niveau: j.vue.rendu.Animations}
+		pp := pn.Poupee
+		j.scene = scene{lot: pn.Lot, debut: j.image, anims: pn.Animations, niveau: j.vue.rendu.Animations,
+			poupee: &pp}
 	}
 }
 
@@ -304,9 +342,15 @@ func decaler(ordres []ordre, d point) []ordre {
 
 // redessiner recalcule le canevas : l'écran 80 × 25, puis le panneau s'il y en a un.
 func (j *jeuEbiten) redessiner() {
-	p := planifier(&j.vue)
 	j.canevas.Clear()
 	j.couche.Clear()
+	if inv := j.vue.inventaire; inv != nil {
+		pi := planifierInventaire(inv, j.ihm)
+		j.r.dessiner(j.canevas, pi.ordres)
+		j.curseur, j.zones = ordre{}, pi.zones
+		return
+	}
+	p := planifier(&j.vue)
 	j.r.dessiner(j.canevas, p.ordres)
 	j.curseur, j.zones = p.curseur, nil
 	if j.vue.panneau != nil {
@@ -322,6 +366,11 @@ func (j *jeuEbiten) survol(dst *ebiten.Image) {
 	x, y := ebiten.CursorPosition()
 	if z, ok := zoneEn(j.zones, x, y, zoneObjet, zoneMenu); ok {
 		j.r.dessiner(dst, []ordre{{genre: ordreRect, x: z.x, y: z.y, l: z.l, h: z.h, teinte: teinteSurvol}})
+	}
+	if g := j.glisse; g.actif && abs(x-g.x0)+abs(y-g.y0) >= seuilGlisse {
+		j.r.dessiner(dst, []ordre{{genre: ordreTuile, x: x - tailleIcone/2, y: y - tailleIcone/2,
+			l: tailleIcone, h: tailleIcone, image: g.image}})
+		return
 	}
 	j.r.dessiner(dst, planBulle(bulle(&j.vue, j.zones, x, y), x, y))
 }

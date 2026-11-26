@@ -39,6 +39,7 @@ type scene struct {
 	debut  int
 	anims  []ecrans.Animation
 	niveau ecrans.NiveauAnimations
+	poupee *ecrans.Poupee // le héros équipé, qui glisse à la place de la tuile du joueur
 }
 
 // calques : ce qu'une scène dessine à une image.
@@ -116,14 +117,18 @@ func (s scene) glisser(c *calques, a ecrans.Animation, e int) {
 	} else {
 		c.masques = append(c.masques, ordre{genre: ordreRect, x: vx, y: vy, l: cote, h: cote, teinte: teinteNoir})
 	}
+	dx, dy := pixel(a.De)
+	f := lisser(float64(e+1) / dureePas)
+	x, y := lineaire(dx, vx, f), lineaire(dy, vy, f)
+	if s.poupee != nil && a.Tuile == (ecrans.Tuile{Genre: ecrans.TuileJoueur, Code: ecrans.JoueurNormal}) {
+		c.sprites = append(c.sprites, ordresPoupee(*s.poupee, x, y, cote)...)
+		return
+	}
 	nom, ok := nomImage(a.Tuile)
 	if !ok {
 		return
 	}
-	dx, dy := pixel(a.De)
-	f := lisser(float64(e+1) / dureePas)
-	c.sprites = append(c.sprites, ordre{genre: ordreTuile, x: lineaire(dx, vx, f), y: lineaire(dy, vy, f),
-		l: cote, h: cote, image: nom})
+	c.sprites = append(c.sprites, ordre{genre: ordreTuile, x: x, y: y, l: cote, h: cote, image: nom})
 }
 
 // lisser : départ et arrivée en douceur.

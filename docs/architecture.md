@@ -155,6 +155,16 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
   = un pixel) agrandies avec un filtre linéaire. Le panneau est un calque à part, dessiné
   après la lumière.
 - **Filtre cathodique** (`cathodique.go`) : appliqué à l'image finale quand le réglage le demande.
+- **Poupée** (`poupee.go`, pièces dans `poupee/`, CC0, `poupee/SOURCES.md`) : corps de la race,
+  cape, armure, gantelets (une seule image : leur type resterait secret), heaume, arme en
+  main, superposés ; elle remplace la tuile du joueur sur la carte, glissés compris.
+- **Écran d'inventaire** (`inventaire.go`) : quand l'écran « i » porte un `ecrans.Inventaire`,
+  la fenêtre dessine le personnage en grand, ses emplacements, le sac en grille et la zone
+  « abandonner au sol » au lieu de la liste de l'original (que garde le terminal). Glisser
+  un objet devient la touche `Glisser` (lettre, cible : personnage, sac ou sol) ; les écrans
+  la rejouent comme les touches du clavier (`ecrans/inventaire.go`) : sur le personnage,
+  brandir, revêtir, enfiler, boire, manger ou lire ; vers le sac, enlever ou ôter ; au sol,
+  abandonner. Un clic ouvre le menu d'actions, ou répond à « Quel objet ? ».
 - **Souris** : un clic sur un objet ouvre le menu de ses actions (ou répond à « Quel objet ? ») ;
   choisir une action (clic ou chiffre) revient à taper sa touche puis la lettre de l'objet.
   La fenêtre ne fait que traduire le clic en touche ; les écrans décident.

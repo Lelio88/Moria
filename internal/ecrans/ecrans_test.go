@@ -1,10 +1,12 @@
 package ecrans
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Lelio88/moria/internal/jeu"
 	"github.com/Lelio88/moria/internal/langue"
 	"github.com/Lelio88/moria/internal/reglages"
 	"github.com/Lelio88/moria/internal/scores"
@@ -15,6 +17,8 @@ type consoleDeTest struct {
 	touches     []Touche
 	ecrans      []string
 	vusPanneaux []*Panneau // panneau de chaque écran montré (nil hors partie)
+	// vusInventaires : inventaire de chaque écran montré (nil hors écran « i »)
+	vusInventaires []*Inventaire
 }
 
 func (c *consoleDeTest) Montrer(e *Ecran) {
@@ -25,6 +29,7 @@ func (c *consoleDeTest) Montrer(e *Ecran) {
 	}
 	c.ecrans = append(c.ecrans, b.String())
 	c.vusPanneaux = append(c.vusPanneaux, e.Panneau())
+	c.vusInventaires = append(c.vusInventaires, e.Inventaire())
 }
 
 func (c *consoleDeTest) Touche() Touche {
@@ -238,5 +243,32 @@ func TestReglages_regles_remaster_ou_origine(t *testing.T) {
 	}
 	if r := reglages.Charger(filepath.Join(dir, "r.json")); !r.Remaster() || r.CodeScores() != "remaster" {
 		t.Fatalf("règles enregistrées : %+v", r)
+	}
+}
+
+// Les talents s'écrivent en colonne 14 de l'écran de création : chacun tient sur sa ligne.
+func TestTalents_tiennent_sur_une_ligne(t *testing.T) {
+	for _, code := range langue.Langues {
+		cat, err := langue.Charger(code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range []struct {
+			liste string
+			n     int
+		}{{"race", jeu.NbRaces}, {"classe", jeu.NbClasses}} {
+			for i := 1; i <= l.n; i++ {
+				for _, suffixe := range []string{"talent", "stats"} {
+					k := langue.Cle(fmt.Sprintf("%s.%d.%s", l.liste, i, suffixe))
+					limite := Colonnes - 14 + 1 // de la colonne 14 à la 80 incluse
+					if suffixe == "stats" {
+						limite = Colonnes - 25 + 1 // après le numéro et le nom
+					}
+					if s := cat.Texte(k); len([]rune(s)) > limite {
+						t.Errorf("%s %s : %d caractères (au plus %d) : %q", code, k, len([]rune(s)), limite, s)
+					}
+				}
+			}
+		}
 	}
 }

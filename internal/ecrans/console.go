@@ -26,6 +26,7 @@ const (
 	Fermeture // fenêtre fermée ou terminal perdu : quitter proprement
 	ClicObjet // clic sur un objet du panneau (lettre du sac dans Car)
 	ClicMenu  // clic sur une entrée du menu d'actions (rang dans Rang)
+	Glisser   // objet glissé à la souris (lettre dans Car, Cible* dans Rang), écran d'inventaire
 )
 
 // Console montre un écran et lit les touches. Chaque affichage en réalise une (terminal

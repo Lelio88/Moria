@@ -90,5 +90,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : règles Remaster (races, classes, talents, arme en main) et Origine 1986, scores séparés ; logo (Silmaril) ; textes datés réécrits.
-- **Focus immédiat** : inventaire en poupée (glisser l'équipement sur le personnage), puis son, rediffusions et défi du jour, vue première personne.
+- **Dernier focus** : inventaire en poupée (personnage équipé dessiné, glisser-déposer), poupée du héros sur la carte.
+- **Focus immédiat** : son (bruitages branchés sur les événements, musiques libres à choisir à l'écoute), puis rediffusions et défi du jour, vue première personne.

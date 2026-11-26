@@ -93,34 +93,6 @@ func (v *vuePartie) titre(t int) string {
 	return tronquer(b.String(), longueurNomDon)
 }
 
-// inventaire reproduit 0x5FD2 : « a/   une ration alimentaire », pages de 24 lignes.
-// Correction de regles/06 O2 : le saut de page met « -- encore -- » en bas à droite.
-func (v *vuePartie) inventaire() {
-	e := v.a.e
-	sac := v.p.Sac()
-	if len(sac) == 0 {
-		v.effacerMessage()
-		v.ajouter(v.a.texte(langue.Msg(msgSacVide)))
-		return
-	}
-	e.ClrScr()
-	ligne := 0
-	for i, o := range sac {
-		if ligne == Lignes-1 {
-			e.GotoXY(65, Lignes)
-			v.a.encore()
-			e.ClrScr()
-			ligne = 0
-		}
-		ligne++
-		e.GotoXY(1, ligne)
-		e.Ecrire(fmt.Sprintf("%2c/  %s", jeu.LettreDuSac(i+1), v.designation(o)))
-	}
-	e.GotoXY(65, Lignes)
-	v.a.encore()
-	e.ClrScr()
-}
-
 // listeFiltree reproduit 0x610B : les objets d'une catégorie, avec leur lettre du sac.
 func (v *vuePartie) listeFiltree(cat jeu.Categorie) {
 	e := v.a.e

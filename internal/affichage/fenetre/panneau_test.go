@@ -171,7 +171,7 @@ func TestEnvelopper_et_tronquer(t *testing.T) {
 			}
 		})
 	}
-	if got := tronquer("une potion bleue", 8); got != "une pot…" {
+	if got := tronquer("une potion bleue", 8); got != "une pot»" {
 		t.Errorf("tronquer = %q", got)
 	}
 	if got := tronquer("arc", 8); got != "arc" {
@@ -193,7 +193,7 @@ func TestPlanifier_terrain_sous_le_joueur(t *testing.T) {
 			images = append(images, o.image)
 		}
 	}
-	if want := []string{"terrain-escalier.png", "joueur.png"}; !slices.Equal(images, want) {
+	if want := []string{"terrain-escalier.png", "corps-1-humain.png"}; !slices.Equal(images, want) { // la poupée du héros
 		t.Errorf("case du joueur : %q, attendu %q", images, want)
 	}
 }

@@ -2,6 +2,7 @@ package fenetre
 
 import (
 	"path"
+	"strings"
 	"sync"
 	"testing"
 
@@ -271,5 +272,44 @@ func TestIcones_toutes_tailles(t *testing.T) {
 		if !tailles[n] {
 			t.Errorf("taille %d absente", n)
 		}
+	}
+}
+
+func TestPoupee_toute_piece_a_son_image_et_aucune_n_est_inutile(t *testing.T) {
+	vues := map[string]bool{}
+	ajouter := func(noms []string) {
+		for _, n := range noms {
+			if _, err := imagesFS.ReadFile(path.Join("poupee", n)); err != nil {
+				t.Fatalf("pièce %s absente : %v", n, err)
+			}
+			vues[n] = true
+		}
+	}
+	for race := 0; race < len(corpsPoupee); race++ {
+		ajouter(piecesPoupee(ecrans.Poupee{Race: race}))
+	}
+	for a := 1; a < len(armuresPoupee); a++ {
+		ajouter(piecesPoupee(ecrans.Poupee{Armure: a, Cape: true, Heaume: true, Gantelets: true}))
+	}
+	for a := 1; a < len(armesPoupee); a++ {
+		ajouter(piecesPoupee(ecrans.Poupee{Arme: a}))
+	}
+	entrees, err := imagesFS.ReadDir("poupee")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entrees {
+		if !vues[e.Name()] {
+			t.Errorf("pièce embarquée inutilisée : %s", e.Name())
+		}
+		if _, err := imagesFS.ReadFile(path.Join("images", e.Name())); err == nil {
+			t.Errorf("%s existe dans les deux dossiers", e.Name())
+		}
+	}
+	got := piecesPoupee(ecrans.Poupee{Race: 2, Arme: 10, Armure: 5, Heaume: true, Cape: true, Gantelets: true})
+	want := []string{"corps-2-nain.png", "cape.png", "armure-5-cuirasse-acier.png", "gantelets.png",
+		"heaume.png", "arme-10-hache.png"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("ordre des pièces %q", got)
 	}
 }

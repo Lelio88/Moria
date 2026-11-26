@@ -748,3 +748,7 @@ classe.4.talent "Stealth: distant monsters often lose track of you."
 reglages.regles "Rules"
 regles.remaster "Remaster"
 regles.origine "Original 1986"
+# Window inventory screen.
+inventaire.titre "Inventory"
+inventaire.sol "Drop on the floor"
+inventaire.aide "Drag an item onto the character to equip or use it, onto the pack to take it off; click: actions; Esc: back."

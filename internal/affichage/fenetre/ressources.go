@@ -23,8 +23,12 @@ import (
 //go:embed police/Px437_IBM_VGA_8x16.ttf
 var policeTTF []byte
 
-//go:embed images/*.png
+//go:embed images/*.png poupee/*.png
 var imagesFS embed.FS
+
+// dossiersImages : les images chargées, rangées par leur seul nom de fichier (les noms des
+// deux dossiers ne se recouvrent pas : un test le vérifie).
+var dossiersImages = []string{"images", "poupee"}
 
 // taillePolice : hauteur de dessin de la police (16 pixels natifs, agrandis deux fois).
 const taillePolice = 32
@@ -74,20 +78,25 @@ func chargerRessources() (*ressources, error) {
 	}
 	r := &ressources{images: map[string]*ebiten.Image{},
 		police: &text.GoTextFace{Source: src, Size: taillePolice}}
-	entrees, err := imagesFS.ReadDir("images")
-	if err != nil {
-		return nil, fmt.Errorf("tuiles : %w", err)
-	}
-	for _, e := range entrees {
-		donnees, err := imagesFS.ReadFile(path.Join("images", e.Name()))
+	for _, dossier := range dossiersImages {
+		entrees, err := imagesFS.ReadDir(dossier)
 		if err != nil {
-			return nil, fmt.Errorf("tuile %s : %w", e.Name(), err)
+			return nil, fmt.Errorf("tuiles : %w", err)
 		}
-		img, _, err := image.Decode(bytes.NewReader(donnees))
-		if err != nil {
-			return nil, fmt.Errorf("tuile %s : %w", e.Name(), err)
+		for _, e := range entrees {
+			if path.Ext(e.Name()) != ".png" {
+				continue
+			}
+			donnees, err := imagesFS.ReadFile(path.Join(dossier, e.Name()))
+			if err != nil {
+				return nil, fmt.Errorf("tuile %s : %w", e.Name(), err)
+			}
+			img, _, err := image.Decode(bytes.NewReader(donnees))
+			if err != nil {
+				return nil, fmt.Errorf("tuile %s : %w", e.Name(), err)
+			}
+			r.images[e.Name()] = ebiten.NewImageFromImage(img)
 		}
-		r.images[e.Name()] = ebiten.NewImageFromImage(img)
 	}
 	return r, nil
 }
