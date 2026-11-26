@@ -1,6 +1,7 @@
 package ecrans
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Lelio88/moria/internal/jeu"
@@ -173,5 +174,40 @@ func TestCarte_m_ouvre_puis_referme(t *testing.T) {
 	v.redessiner()
 	if v.a.e.Panneau().Carte != nil || v.a.e.Panneau().Vue3D == nil {
 		t.Error("carte fermée : retour à la vue première personne")
+	}
+}
+
+func TestTutoriel_cinq_gestes_puis_vu(t *testing.T) {
+	v, c := vue3DDeTest(t)
+	v.tuto = 1
+	c.touches = []Touche{{Car: 'x'}, {Car: 'z'}, {Speciale: FlecheDroite}, {Car: 'i'}, {Speciale: Echap},
+		{Car: 'm'}, {Car: 'm'}, {Speciale: Entree}}
+	v.enreg = rediffusion.Nouvelle(0, 0, jeu.Creation{}, "")
+	v.boucle()
+	if v.tuto != 0 || !v.a.r.TutorielVu {
+		t.Fatalf("étape %d, vu %v : le tutoriel se termine après cinq gestes", v.tuto, v.a.r.TutorielVu)
+	}
+	var etapes []string
+	for _, pn := range c.vusPanneaux {
+		if pn != nil && pn.Tutoriel != nil && (len(etapes) == 0 || etapes[len(etapes)-1] != pn.Tutoriel.Titre) {
+			etapes = append(etapes, pn.Tutoriel.Titre)
+		}
+	}
+	want := []string{"Tutoriel 1/5", "Tutoriel 2/5", "Tutoriel 3/5", "Tutoriel 4/5", "Tutoriel 5/5"}
+	if strings.Join(etapes, ",") != strings.Join(want, ",") {
+		t.Errorf("bulles %v, attendu %v", etapes, want)
+	}
+	if n := len(v.enreg.Commandes()); n != 1 {
+		t.Errorf("le tutoriel ne joue aucune commande : %d commandes (le seul pas)", n)
+	}
+}
+
+func TestTutoriel_tab_passe(t *testing.T) {
+	v, c := vue3DDeTest(t)
+	v.tuto = 1
+	c.touches = []Touche{{Speciale: Tabulation}}
+	v.boucle()
+	if v.tuto != 0 || !v.a.r.TutorielVu {
+		t.Error("Tab passe le tutoriel, qui est retenu comme vu")
 	}
 }

@@ -122,7 +122,8 @@ ses touches et le choix de l'affichage, sans crédits au menu ; elle a son journ
 `scores-remaster-facile.json`…).
 
 Numéros du menu `R` : en Remaster, 1 langue, 2 difficulté, 3 touches, 4 affichage, 5 détails,
-6 animations, 7 cathodique, 8 musique, 9 bruitages ; en Origine 1986, 1 touches, 2 affichage.
+6 animations, 7 cathodique, 8 musique, 9 bruitages, 0 tutoriel ; en Origine 1986, 1 touches,
+2 affichage.
 
 | Réglage | Où | Effet |
 |---|---|---|
@@ -134,6 +135,7 @@ Numéros du menu `R` : en Remaster, 1 langue, 2 difficulté, 3 touches, 4 affich
 | Animations | menu `R` → 6 | fenêtre seulement : complètes (par défaut), réduites (ni tremblement, ni éclat, ni rougeur, ni étincelles, ni vacillement de la torche) ou aucune (seuls les chiffres de dégâts et d'or restent, immobiles). |
 | Cathodique | menu `R` → 7 | fenêtre seulement : filtre « écran cathodique » (shader Kage : courbure, lignes de balayage, lueur, coins sombres), désactivé par défaut. |
 | Musique, Bruitages | menu `R` → 8, 9 | fenêtre seulement : volume de 0 (muet) à 100 %, par pas de 20 (60 et 80 % par défaut) ; le fond sonore des niveaux suit les bruitages. Toujours écrits dans le fichier : 0 est un choix. |
+| Tutoriel | Remaster : menu `R` → 0 ; `Reglages.TutorielVu` | à la première partie du Remaster (hors rediffusions), cinq bulles qui attendent chacune un geste : marcher, tourner, ouvrir le sac, ouvrir la carte, un dernier conseil (Entrée le referme) ; Tab le passe. Aucune commande jouée (`ecrans/tutoriel.go`, `Panneau.Tutoriel`, bulle dessinée par `hud.go`). Vu ou passé, il est retenu ; le réglage le remet pour la prochaine partie. |
 | Touches | menu `R` → 3 (Origine : 1) | `reglages.Actions` : quatre directions et vingt et une commandes de partie. Une touche prise ou réservée (espace, `*`, Ctrl, hors ASCII imprimable) est refusée ; `0` rétablit les touches d'origine. Fixes : flèches, `*` (inventaire et listes), commandes Ctrl (^S ^V ^G ^P ^H ^T ^F), réponses aux questions. Touches changées → `?` montre la liste des touches actuelles au lieu de l'aide d'origine. |
 | Commandes du Remaster | menu `R` → 3 ; `reglages.ActionsRemaster`, `Reglages.TouchesRemaster` | jeu de touches à part, ZQSD par défaut (lettres sans casse) : Z/S avancer, reculer ; Q/D pas de côté ; E « agir » (escalier de la case, magasin) ; I inventaire ; M carte ; T lancer ; F baguette ; R attendre ; C fiche ; H commandes. Fixes : ← → tournent, ↑ ↓ avancent et reculent, Échap ouvre la pause (reprendre, commandes, réglages, abandonner), `*` l'inventaire. Le cœur ne reçoit que des pas absolus (`vuePartie.pas`) : rediffusions inchangées. Une direction demandée (lancer, baguette) se donne aussi par ZQSD, depuis le regard. |
 

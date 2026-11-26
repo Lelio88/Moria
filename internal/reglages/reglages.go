@@ -95,6 +95,9 @@ type Reglages struct {
 	Animations      string            `json:"animations,omitempty"`
 	Cathodique      bool              `json:"cathodique,omitempty"`
 	Regles          string            `json:"-"` // imposées par l'affichage, jamais écrites
+	// TutorielVu : le tutoriel du Remaster a été vu (ou passé) ; faux, il se montre à la
+	// prochaine partie.
+	TutorielVu bool `json:"tutoriel_vu,omitempty"`
 	// SansUsure coupe l'usure de l'équipement du remaster (active par défaut).
 	SansUsure bool `json:"sans_usure,omitempty"`
 	// Volumes de la fenêtre, en pour cent.

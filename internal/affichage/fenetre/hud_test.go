@@ -110,3 +110,24 @@ func TestHUD_messages_jauge_et_etat(t *testing.T) {
 		}
 	}
 }
+
+func TestHUD_bulle_du_tutoriel(t *testing.T) {
+	v := ecranCarte("###", "#@#", "###")
+	v.panneau.Tutoriel = &ecrans.Tutoriel{Titre: "Tutoriel 1/5", Aide: "Tab : passer",
+		Texte: "Bienvenue dans la Moria ! Avancez avec Z ou ↑, reculez avec S ou ↓, faites un pas de côté avec Q et D."}
+	var titre, aide int
+	for _, o := range ordresHUD(v) {
+		if o.texte == "Tutoriel 1/5" {
+			titre++
+		}
+		if o.texte == "Tab : passer" {
+			aide++
+		}
+		if o.x < 0 || o.x+o.l > largeurCanevas {
+			t.Fatalf("ordre hors du canevas : %+v", o)
+		}
+	}
+	if titre != 1 || aide != 1 {
+		t.Error("la bulle montre son titre et son aide")
+	}
+}

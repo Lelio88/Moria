@@ -35,6 +35,7 @@ const (
 
 // vuePartie affiche une partie et y traduit les touches.
 type vuePartie struct {
+	tuto         int   // étape du tutoriel du Remaster (tutoriel.go), 0 : aucun
 	carteOuverte bool  // la carte du niveau (carte.go) remplace la vue première personne
 	err          error // erreur d'écriture (réglages ouverts depuis la pause) : arrête la partie
 	a            *Application
@@ -78,7 +79,10 @@ func (v *vuePartie) boucle() {
 		if k.Speciale == Fermeture {
 			return
 		}
-		v.toucher(k)
+		if k.Speciale != Tabulation {
+			v.toucher(k)
+		}
+		v.suivreTutoriel(k)
 	}
 }
 

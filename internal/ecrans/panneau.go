@@ -53,6 +53,8 @@ type Panneau struct {
 	Vue3D *Vue3D
 	// Carte : la carte du niveau du Remaster est ouverte (carte.go) ; nil sinon.
 	Carte *Carte
+	// Tutoriel : la bulle du tutoriel en cours (tutoriel.go) ; nil sinon.
+	Tutoriel *Tutoriel
 }
 
 // LigneObjet est un objet du sac ou un emplacement d'équipement.
@@ -151,7 +153,7 @@ func (v *vuePartie) panneau() *Panneau {
 		Menu:   v.menu,
 		Lot:    v.lot, Animations: v.animations,
 		Fonds: v.fonds, Poupee: v.poupee(),
-		Vue3D: v.vue3D(), Carte: v.carteDuNiveau(),
+		Vue3D: v.vue3D(), Carte: v.carteDuNiveau(), Tutoriel: v.tutoriel(),
 	}
 	v.lumiere(pn)
 	debut := min(v.debutMessage, len(v.message))

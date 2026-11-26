@@ -89,6 +89,8 @@ func (a *Application) lignesReglages() []reglageMenu {
 			basculer(func(r *reglages.Reglages) { r.VolumeMusique = reglages.VolumeSuivant(r.VolumeMusique) })},
 		{a.texte("reglages.bruitages"), fmt.Sprintf("%d %%", a.r.VolumeBruitages),
 			basculer(func(r *reglages.Reglages) { r.VolumeBruitages = reglages.VolumeSuivant(r.VolumeBruitages) })},
+		{a.texte("reglages.tutoriel"), a.texte(cleTutoriel(a.r.TutorielVu)),
+			basculer(func(r *reglages.Reglages) { r.TutorielVu = !r.TutorielVu })},
 	}
 }
 

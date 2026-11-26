@@ -276,6 +276,9 @@ func (a *Application) partie(c jeu.Creation, graine, graineAffichage uint32, rec
 	p := jeu.NouvellePartie(hasard.Nouveau(graine), c)
 	a.e.ClrScr()
 	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(graineAffichage), enreg: rec}
+	if a.r.Remaster() && !a.r.TutorielVu && a.vue3DPossible() {
+		vp.tuto = 1 // première partie : le tutoriel (tutoriel.go)
+	}
 	vp.boucle()
 	a.musique = Musique{Genre: MusiqueMenu}
 	if vp.err != nil {

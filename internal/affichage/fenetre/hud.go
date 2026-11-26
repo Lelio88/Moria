@@ -82,6 +82,9 @@ func ordresHUD(v *instantane) []ordre {
 			ordre{genre: ordreRect, x: xj, y: yj, l: largeurJaugePV, h: hautJaugePV, teinte: teintePVFond},
 			ordre{genre: ordreRect, x: xj, y: yj, l: plein, h: hautJaugePV, teinte: teintePV})
 	}
+	if pn.Tutoriel != nil {
+		out = append(out, ordresTutoriel(pn.Tutoriel)...)
+	}
 	if pn.Vue3D != nil && pn.Vue3D.Aide != "" {
 		a := pn.Vue3D.Aide
 		la := len([]rune(a)) * largeurTexte
@@ -257,4 +260,32 @@ func ordresCarte(c *ecrans.Carte, poupee ecrans.Poupee) []ordre {
 	out = append(out, ordre{genre: ordreTexte, x: x0, y: hauteurCanevas - 2*cote, l: len([]rune(aide)) * largeurTexte,
 		h: cote, texte: aide, teinte: teinteGris})
 	return out
+}
+
+// Bulle du tutoriel, en haut au centre de la vue.
+const (
+	carsTutoriel = 64
+	yTutoriel    = 220
+)
+
+// ordresTutoriel : la bulle (titre, texte coupé en lignes, aide) dans une carte dorée.
+func ordresTutoriel(t *ecrans.Tutoriel) []ordre {
+	lignes := envelopper(t.Texte, carsTutoriel)
+	l := carsTutoriel*largeurTexte + 64
+	h := (len(lignes)+3)*(cote+8) + 48
+	x := (largeurCanevas - l) / 2
+	out := []ordre{
+		{genre: ordreRect, x: x - 3, y: yTutoriel - 3, l: l + 6, h: h + 6, teinte: teinteCarteBord},
+		{genre: ordreRect, x: x, y: yTutoriel, l: l, h: h, teinte: teinteCarteFond},
+		{genre: ordreTexte, x: x + 32, y: yTutoriel + 24, l: len([]rune(t.Titre)) * largeurTexte, h: cote,
+			texte: t.Titre, teinte: teinteCarteBord},
+	}
+	y := yTutoriel + 24 + 2*(cote+8)
+	for _, li := range lignes {
+		out = append(out, ordre{genre: ordreTexte, x: x + 32, y: y, l: len([]rune(li)) * largeurTexte, h: cote,
+			texte: li, teinte: teinteBlanc})
+		y += cote + 8
+	}
+	return append(out, ordre{genre: ordreTexte, x: x + 32, y: y + 8, l: len([]rune(t.Aide)) * largeurTexte, h: cote,
+		texte: t.Aide, teinte: teinteGris})
 }
