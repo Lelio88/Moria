@@ -24,9 +24,14 @@ jeu d'origine.
                 │                                       │
  ┌──────────────▼──────────────┐         ┌──────────────▼──────────────┐
  │ internal/affichage/terminal │         │ internal/affichage/fenetre  │
- │ tcell : grille 80×25,       │         │ Ebitengine : tuiles,        │
- │ couleurs, saisie clavier    │         │ animations, souris          │
+ │ Console tcell : recopie la  │         │ Console Ebitengine : texte  │
+ │ grille 80×25, lit le clavier│         │ + tuiles de carte, clavier  │
  └──────────────┬──────────────┘         └──────────────┬──────────────┘
+                │      Montrer(écran) ↑   Touche() ↓     │
+ ┌──────────────▼───────────────────────────────────────▼──────────────┐
+ │ internal/ecrans — écran 80×25 façon Crt, menu, partie, fiche,       │
+ │ manuel, scores, réglages ; aucune bibliothèque de rendu             │
+ └──────────────┬───────────────────────────────────────┬──────────────┘
                 │  commandes ↓        état + événements ↑ │
  ┌──────────────▼───────────────────────────────────────▼──────────────┐
  │ internal/jeu — règles pures : carte, labyrinthe, joueur, monstres,  │
@@ -55,15 +60,17 @@ jeu d'origine.
 | `cmd/extraire` | Génère `internal/langue/fr_origine.txt`, `manuel_fr.txt` et `internal/jeu/donnees_origine.go` depuis `legacy/MORIA4.DON` ; un test vérifie que les fichiers versionnés sont à jour. |
 | `internal/reglages` | Préférences du joueur (`reglages.json` dans `os.UserConfigDir()/moria`) : langue, difficulté, touches. Ne change jamais une règle : la difficulté y est un choix de paramètres `jeu.Difficulte`, les touches une table action → caractère que les affichages lisent. Fichier absent, illisible ou incohérent = jeu d'origine pour ce qu'il a de faux. |
 | `internal/scores` | Quinze meilleures parties, classement de l'original ; une table JSON par difficulté dans `os.UserConfigDir()/moria` : `scores.json` (Origine), `scores-facile.json`, `scores-difficile.json`, `scores-perso.json` (`CheminPour`). L'ancien `MORIA4.SCR` perdait des entrées. |
-| `internal/affichage/terminal` | Écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), recopié par tcell (`Console`). Menu, nom, création, partie, fiche, aide, manuel, fin et scores. Testé avec une console qui rejoue des touches. |
-| `internal/affichage/fenetre` | Rendu Ebitengine : graphismes détaillés, même cœur. |
+| `internal/ecrans` | Écrans communs aux deux affichages : écran 80 × 25 modélisé comme l'unité Crt (`Ecran` : GotoXY, Write, ClrEol), menu, nom, création, partie, fiche, aide, manuel, fin, scores et réglages. Lit les touches et montre l'écran par l'interface `Console`. Testé avec une console qui rejoue des touches. |
+| `internal/affichage/terminal` | `Console` tcell : recopie l'écran dans le terminal, traduit les touches. |
+| `internal/affichage/fenetre` | `Console` Ebitengine : texte en police bitmap, carte en tuiles, même cœur et mêmes écrans. |
 
 ## Règles de couplage
 
 | Package | Peut importer | Ne doit jamais importer |
 |---|---|---|
 | `internal/jeu` | `hasard`, `langue` (clés seulement), stdlib pure | `affichage/*`, `reglages`, `os`, `time`, `math/rand`, tcell, Ebitengine |
-| `internal/affichage/*` | `jeu`, `langue`, `reglages`, `scores`, sa bibliothèque de rendu | l'autre affichage |
+| `internal/ecrans` | `jeu`, `hasard` (hallucinations), `langue`, `reglages`, `scores` | `affichage/*`, tcell, Ebitengine |
+| `internal/affichage/*` | `ecrans`, sa bibliothèque de rendu | l'autre affichage, `jeu` (les écrans s'en chargent) |
 | `internal/reglages` | `jeu` (le type `Difficulte` et ses préréglages), stdlib | `affichage/*`, `langue` |
 | `internal/origine` | stdlib | `jeu` (il ne sert qu'à l'outillage) |
 | `cmd/extraire` | `origine` | `jeu`, `langue` (il écrit leurs fichiers, ne les importe pas) |

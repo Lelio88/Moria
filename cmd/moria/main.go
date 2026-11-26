@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Lelio88/moria/internal/affichage/terminal"
+	"github.com/Lelio88/moria/internal/ecrans"
 	"github.com/Lelio88/moria/internal/langue"
 	"github.com/Lelio88/moria/internal/reglages"
 )
@@ -44,7 +45,7 @@ func executer() error {
 	}
 	defer console.Fermer()
 	graine := func() uint32 { return uint32(time.Now().UnixNano()) }
-	app := terminal.NouvelleApplication(console, cat, filepath.Join(dossier, "moria", "scores.json"), graine)
+	app := ecrans.NouvelleApplication(console, cat, filepath.Join(dossier, "moria", "scores.json"), graine)
 	app.AvecReglages(cheminReglages)
 	return app.Lancer()
 }

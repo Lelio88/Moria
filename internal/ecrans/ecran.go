@@ -1,17 +1,25 @@
-// Package terminal est l'affichage texte du remaster : l'écran 80 × 25 de l'original, rendu
-// par tcell (Windows, Linux, macOS).
+// Package ecrans contient les écrans du remaster (menu, nom, création, partie, fiche, aide,
+// manuel, fin, scores, réglages), communs aux deux affichages : ils dessinent dans l'écran
+// 80 × 25 de l'original et lisent les touches par une Console.
 //
 // Choix non évidents :
 //   - L'écran est d'abord un modèle en mémoire (Ecran) qui imite l'unité Crt de Turbo
 //     Pascal : GotoXY 1-based, Write à la position du curseur, ClrEol. Les procédures
 //     d'affichage de l'original (regles/05 §3) se recopient ainsi telles quelles et se
-//     testent sans terminal ; la console tcell ne fait que recopier le modèle.
-//   - L'affichage pilote le cœur (internal/jeu) par des commandes et lit son état ; il ne
-//     décide d'aucune règle. Les textes viennent tous de internal/langue.
+//     testent sans terminal ni fenêtre ; chaque affichage ne fait que recopier le modèle.
+//   - Les écrans pilotent le cœur (internal/jeu) par des commandes et lisent son état ; ils
+//     ne décident d'aucune règle. Les textes viennent tous de internal/langue.
 //
-// Invariant : rien n'est écrit hors des 80 × 25 cases (l'original faisait défiler l'écran
-// en écrivant la case (80, 25), regles/05 B14 et B15).
-package terminal
+// Invariants : rien n'est écrit hors des 80 × 25 cases (l'original faisait défiler l'écran
+// en écrivant la case (80, 25), regles/05 B14 et B15) ; ce paquet n'importe aucune
+// bibliothèque de rendu (ni tcell, ni Ebitengine).
+//
+// Usage :
+//
+//	app := ecrans.NouvelleApplication(console, cat, cheminScores, graine)
+//	app.AvecReglages(cheminReglages)
+//	err := app.Lancer()
+package ecrans
 
 // Dimensions de l'écran texte de l'original.
 const (

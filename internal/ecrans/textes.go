@@ -1,4 +1,4 @@
-package terminal
+package ecrans
 
 import (
 	"strconv"

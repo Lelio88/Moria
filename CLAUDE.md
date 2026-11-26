@@ -17,7 +17,8 @@ Topologie rapide :
 - `internal/hasard` — générateur Turbo Pascal à graine explicite (seule source d'aléa du jeu)
 - `internal/origine` — lecture de `MORIA4.DON` d'origine (outillage, jamais utilisé à l'exécution)
 - `internal/jeu` — règles : carte, labyrinthe, joueur, monstres, objets, tour de jeu
-- `internal/affichage/terminal`, `internal/affichage/fenetre` — rendu et saisie
+- `internal/ecrans` — écrans communs (écran 80 × 25 façon Crt, menus, partie, fiches), sans bibliothèque de rendu
+- `internal/affichage/terminal`, `internal/affichage/fenetre` — consoles : rendu et saisie
 - `internal/reglages`, `internal/langue`, `internal/scores` — configuration, textes, meilleurs scores
 - `cmd/moria` — point d'entrée
 - `legacy/` — fichiers d'origine intacts (référence, non embarqués)

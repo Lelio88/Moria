@@ -1,40 +1,19 @@
+// Package terminal est l'affichage texte du remaster : il recopie l'écran 80 × 25 de
+// internal/ecrans dans un terminal par tcell (Windows, Linux, macOS) et lui rend les touches.
+//
+// Choix non évident : il ne contient aucun écran ni aucune règle. Menus, partie et fiches
+// vivent dans internal/ecrans, partagés avec la fenêtre ; ce paquet n'est qu'une Console.
+//
+// Invariant : il n'importe pas l'autre affichage (internal/affichage/fenetre).
 package terminal
 
 import (
 	"fmt"
 
 	"github.com/gdamore/tcell/v2"
+
+	"github.com/Lelio88/moria/internal/ecrans"
 )
-
-// Touche est une touche lue : un caractère (Ctrl+lettre = code 1..26, comme ReadKey) ou une
-// touche spéciale.
-type Touche struct {
-	Car      rune
-	Speciale Speciale
-}
-
-// Speciale désigne une touche sans caractère.
-type Speciale uint8
-
-// Touches spéciales reconnues.
-const (
-	Aucune Speciale = iota
-	FlecheHaut
-	FlecheBas
-	FlecheGauche
-	FlecheDroite
-	Entree
-	Effacement
-	Echap
-	Fermeture // fenêtre fermée ou terminal perdu : quitter proprement
-)
-
-// Console montre un écran et lit les touches. TCell la réalise ; les tests utilisent un
-// double qui rejoue une suite de touches.
-type Console interface {
-	Montrer(e *Ecran)
-	Touche() Touche
-}
 
 // TCell est la console tcell.
 type TCell struct {
@@ -59,15 +38,15 @@ func OuvrirTCell() (*TCell, error) {
 func (c *TCell) Fermer() { c.s.Fini() }
 
 var styles = [...]tcell.Style{
-	Blanc:     tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack).Bold(true),
-	VertClair: tcell.StyleDefault.Foreground(tcell.ColorLime).Background(tcell.ColorBlack),
-	FondVert:  tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorGreen).Bold(true),
+	ecrans.Blanc:     tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorBlack).Bold(true),
+	ecrans.VertClair: tcell.StyleDefault.Foreground(tcell.ColorLime).Background(tcell.ColorBlack),
+	ecrans.FondVert:  tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorGreen).Bold(true),
 }
 
 // Montrer recopie l'écran en mémoire dans le terminal.
-func (c *TCell) Montrer(e *Ecran) {
-	for y := 1; y <= Lignes; y++ {
-		for x := 1; x <= Colonnes; x++ {
+func (c *TCell) Montrer(e *ecrans.Ecran) {
+	for y := 1; y <= ecrans.Lignes; y++ {
+		for x := 1; x <= ecrans.Colonnes; x++ {
 			k := e.Case(x, y)
 			c.s.SetContent(x-1, y-1, k.Car, nil, styles[k.Couleur])
 		}
@@ -78,11 +57,11 @@ func (c *TCell) Montrer(e *Ecran) {
 }
 
 // Touche attend une touche.
-func (c *TCell) Touche() Touche {
+func (c *TCell) Touche() ecrans.Touche {
 	for {
 		switch ev := c.s.PollEvent().(type) {
 		case nil:
-			return Touche{Speciale: Fermeture}
+			return ecrans.Touche{Speciale: ecrans.Fermeture}
 		case *tcell.EventResize:
 			c.s.Sync()
 		case *tcell.EventKey:
@@ -93,27 +72,27 @@ func (c *TCell) Touche() Touche {
 	}
 }
 
-func traduire(ev *tcell.EventKey) (Touche, bool) {
+func traduire(ev *tcell.EventKey) (ecrans.Touche, bool) {
 	switch ev.Key() {
 	case tcell.KeyUp:
-		return Touche{Speciale: FlecheHaut}, true
+		return ecrans.Touche{Speciale: ecrans.FlecheHaut}, true
 	case tcell.KeyDown:
-		return Touche{Speciale: FlecheBas}, true
+		return ecrans.Touche{Speciale: ecrans.FlecheBas}, true
 	case tcell.KeyLeft:
-		return Touche{Speciale: FlecheGauche}, true
+		return ecrans.Touche{Speciale: ecrans.FlecheGauche}, true
 	case tcell.KeyRight:
-		return Touche{Speciale: FlecheDroite}, true
+		return ecrans.Touche{Speciale: ecrans.FlecheDroite}, true
 	case tcell.KeyEnter:
-		return Touche{Speciale: Entree}, true
+		return ecrans.Touche{Speciale: ecrans.Entree}, true
 	case tcell.KeyBackspace, tcell.KeyBackspace2:
-		return Touche{Speciale: Effacement}, true
+		return ecrans.Touche{Speciale: ecrans.Effacement}, true
 	case tcell.KeyEscape:
-		return Touche{Speciale: Echap}, true
+		return ecrans.Touche{Speciale: ecrans.Echap}, true
 	case tcell.KeyRune:
-		return Touche{Car: ev.Rune()}, true
+		return ecrans.Touche{Car: ev.Rune()}, true
 	}
 	if k := ev.Key(); k >= tcell.KeyCtrlA && k <= tcell.KeyCtrlZ {
-		return Touche{Car: rune(k - tcell.KeyCtrlA + 1)}, true
+		return ecrans.Touche{Car: rune(k - tcell.KeyCtrlA + 1)}, true
 	}
-	return Touche{}, false
+	return ecrans.Touche{}, false
 }
