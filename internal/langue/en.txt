@@ -819,3 +819,13 @@ rediff.fin.non_conforme "End of replay: the stated result does not match."
 
 # Vue première personne
 vue3d.aide "%s%s%s%s ↑↓ move   ← → turn   %s stairs, shop   %s inventory   %s map   Esc pause"
+vue3d.nord "N"
+carte.titre "Map of level %d"
+carte.aide "%s or Esc: back"
+carte.toi "you"
+carte.escalier "stairs"
+carte.magasin "shop"
+carte.eau "water"
+carte.trappe "trapdoor"
+carte.monstre "monster"
+carte.objet "item"

@@ -78,6 +78,15 @@ const (
 	teinteSurvol // voile posé sur une zone survolée
 	teinteRougeVif
 	teinteNoir
+	// interface de la vue première personne (hud.go)
+	teinteHUD       // fond translucide des messages et de l'état
+	teinteCarteMur  // mini-carte et carte : mur
+	teinteCarteSol  // sol vu en ce moment
+	teinteCarteVu   // sol connu (souvenir)
+	teinteCarteBord // cadre doré
+	teintePV        // jauge des points de vie
+	teintePVFond    // fond de la jauge
+	teinteCarteFond // fond de la mini-carte
 )
 
 // planPanneau : ordres de dessin et zones du panneau.

@@ -309,3 +309,13 @@ rediff.fin.non_conforme "Fin de la rediffusion : le résultat annoncé ne corres
 
 # Vue première personne
 vue3d.aide "%s%s%s%s ↑↓ marcher   ← → tourner   %s escalier, magasin   %s inventaire   %s carte   Échap pause"
+vue3d.nord "N"
+carte.titre "Carte du niveau %d"
+carte.aide "%s ou Échap : revenir"
+carte.toi "vous"
+carte.escalier "escalier"
+carte.magasin "magasin"
+carte.eau "eau"
+carte.trappe "trappe"
+carte.monstre "monstre"
+carte.objet "objet"

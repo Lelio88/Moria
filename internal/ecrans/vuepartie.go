@@ -35,12 +35,13 @@ const (
 
 // vuePartie affiche une partie et y traduit les touches.
 type vuePartie struct {
-	err     error // erreur d'écriture (réglages ouverts depuis la pause) : arrête la partie
-	a       *Application
-	p       *jeu.Partie
-	message []rune // ligne de messages (peut déborder sur la ligne 2)
-	son     bool
-	de      *hasard.Generateur // hasard de l'affichage (hallucinations)
+	carteOuverte bool  // la carte du niveau (carte.go) remplace la vue première personne
+	err          error // erreur d'écriture (réglages ouverts depuis la pause) : arrête la partie
+	a            *Application
+	p            *jeu.Partie
+	message      []rune // ligne de messages (peut déborder sur la ligne 2)
+	son          bool
+	de           *hasard.Generateur // hasard de l'affichage (hallucinations)
 	// Rediffusions (rediffusions.go) : enreg note les commandes jouées (nil : partie non
 	// enregistrée) ; lecture n'est pas nil quand la vue relit une rediffusion.
 	enreg   *rediffusion.Rediffusion
@@ -167,6 +168,10 @@ func (v *vuePartie) agir(action string) {
 		v.jouer(jeu.Deplacer(v.pas(action))) // le regard ne change pas
 	case "agir":
 		v.agirSurPlace()
+	case "carte":
+		if v.enVue3D() {
+			v.carte()
+		}
 	case "fiche":
 		v.fiche()
 	case "scores":

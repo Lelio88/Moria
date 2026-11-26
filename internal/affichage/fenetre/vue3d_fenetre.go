@@ -6,18 +6,11 @@ import (
 	"github.com/Lelio88/moria/internal/ecrans"
 )
 
-// Vue première personne dans la fenêtre : la vue (vue3d.go) à gauche de la zone de la carte,
-// au format 2:1, et à droite la carte réduite (une case = un carré de couleur) avec le
-// joueur et son regard, puis le rappel des touches. Les animations posées sur la carte
-// sont rejouées dans la vue (anim3d.go), et les mains du héros posées par-dessus (mains3d.go) ;
-// le tremblement, le voile noir et les bords rouges restent ceux de la carte.
-
-// Mise en page, en pixels du canevas.
-const (
-	xCarteReduite    = largeur3D*echelle3D + 40
-	yCarteReduite    = cote + 24
-	coteCarteReduite = 12
-)
+// Vue première personne dans la fenêtre : la vue (vue3d.go) occupe tout le canevas, et
+// l'interface se pose par-dessus (hud.go : messages, mini-carte, jauge, barre d'état). Les
+// animations posées sur la carte sont rejouées dans la vue (anim3d.go), et les mains du héros
+// posées par-dessus (mains3d.go) ; le tremblement, le voile noir et les bords rouges restent
+// ceux de la carte.
 
 // Vue3D : la fenêtre dessine la vue première personne (ecrans.ConsoleVue3D).
 func (f *Fenetre) Vue3D() bool { return true }
@@ -25,15 +18,14 @@ func (f *Fenetre) Vue3D() bool { return true }
 // etat3D : la vue première personne en cours dans la fenêtre.
 type etat3D struct {
 	rendeur       *rendeur3D
-	vue, reduite  *ebiten.Image
+	vue           *ebiten.Image
+	mini          miniCarte
 	scene         scene3D
 	depart, cible camera3D
 	debut         int
 	rendue        camera3D
-	aJour         bool // la vue montre la scène et la caméra courantes
-	active        bool // la dernière scène était en première personne
-	pixReduite    []uint8
-	reduiteAJour  bool
+	aJour         bool    // la vue montre la scène et la caméra courantes
+	active        bool    // la dernière scène était en première personne
 	animee        bool    // la dernière vue rendue montrait des effets
 	base          []uint8 // la vue sans les mains, tant que rien n'y bouge
 	poupee        ecrans.Poupee
@@ -58,21 +50,15 @@ func (e *etat3D) suivre(v *instantane, image int) {
 	}
 	e.active, e.aJour = true, false
 	e.poupee, e.joueur = pn.Poupee, pn.Joueur
-	e.reduire(v)
 }
 
-// dessiner pose la vue, ses effets, les mains et la carte réduite sur dst, décalées du
+// dessiner pose la vue, ses effets et les mains sur tout dst, décalés du
 // tremblement ; elle rend les ordres à dessiner par-dessus (chiffres, éclair). sc est la
 // scène d'animations en cours (nil si elle est finie).
 func (e *etat3D) dessiner(dst *ebiten.Image, image int, d point, sc *scene, niveau ecrans.NiveauAnimations) []ordre {
 	if e.vue == nil {
 		e.vue = ebiten.NewImage(largeur3D, hauteur3D)
-		e.reduite = ebiten.NewImage(colonnesCarte, lignesCarte)
-		e.aJour, e.reduiteAJour = false, false
-	}
-	if !e.reduiteAJour && e.pixReduite != nil {
-		e.reduite.WritePixels(e.pixReduite)
-		e.reduiteAJour = true
+		e.aJour = false
 	}
 	cam := suivreCamera(e.depart, e.cible, e.debut, image)
 	ef := effets3D{geste: gesteNul()}
@@ -94,12 +80,8 @@ func (e *etat3D) dessiner(dst *ebiten.Image, image int, d point, sc *scene, nive
 	e.vue.WritePixels(r.pix)
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Scale(echelle3D, echelle3D)
-	op.GeoM.Translate(float64(d.x), float64(cote+d.y))
+	op.GeoM.Translate(float64(d.x), float64(d.y))
 	dst.DrawImage(e.vue, op)
-	op = &ebiten.DrawImageOptions{}
-	op.GeoM.Scale(coteCarteReduite, coteCarteReduite)
-	op.GeoM.Translate(float64(xCarteReduite+d.x), float64(yCarteReduite+d.y))
-	dst.DrawImage(e.reduite, op)
 	return ordresEffets3D(r, &ef, d)
 }
 
@@ -131,68 +113,14 @@ func ordresEffets3D(r *rendeur3D, ef *effets3D, d point) []ordre {
 		}
 		l := len([]rune(tx.texte)) * largeurTexte
 		x := d.x + int(sx*echelle3D) - l/2
-		y := cote + d.y + int(sy*echelle3D) - cote/2
+		y := d.y + int(sy*echelle3D) - cote/2
 		out = append(out,
 			ordre{genre: ordreTexte, x: x + 2, y: y + 2, l: l, h: cote, texte: tx.texte, teinte: teinteNoir, voile: tx.voile},
 			ordre{genre: ordreTexte, x: x, y: y, l: l, h: cote, texte: tx.texte, teinte: tx.teinte, voile: tx.voile})
 	}
 	if ef.forceFlash > 0 {
-		out = append(out, ordre{genre: ordreRect, x: d.x, y: cote + d.y, l: largeur3D * echelle3D,
+		out = append(out, ordre{genre: ordreRect, x: d.x, y: d.y, l: largeur3D * echelle3D,
 			h: hauteur3D * echelle3D, teinte: ef.flash, voile: 1 - ef.forceFlash})
 	}
 	return out
-}
-
-// Couleurs de la carte réduite.
-var (
-	couleurMurReduit   = [3]uint8{110, 100, 88}
-	couleurSolVu       = [3]uint8{70, 62, 52}
-	couleurSolSouvenir = [3]uint8{36, 32, 28}
-	couleurParticulier = [3]uint8{80, 140, 255}
-	couleurMonstre     = [3]uint8{235, 60, 60}
-	couleurObjet       = [3]uint8{235, 205, 70}
-	couleurJoueur      = [3]uint8{255, 255, 255}
-	couleurRegard      = [3]uint8{255, 220, 90}
-)
-
-// reduire calcule la carte réduite de l'écran.
-func (e *etat3D) reduire(v *instantane) {
-	pix := make([]uint8, colonnesCarte*lignesCarte*4)
-	pn := v.panneau
-	poser := func(x, y int, c [3]uint8) {
-		if x < 0 || y < 0 || x >= colonnesCarte || y >= lignesCarte {
-			return
-		}
-		o := (y*colonnesCarte + x) * 4
-		pix[o], pix[o+1], pix[o+2], pix[o+3] = c[0], c[1], c[2], 0xFF
-	}
-	for y := range lignesCarte {
-		for x := range colonnesCarte {
-			t := v.cases[y+premiereLigneCarte-1][x].Tuile
-			switch {
-			case t.Genre == ecrans.TuileMonstre:
-				poser(x, y, couleurMonstre)
-			case t.Genre == ecrans.TuileObjet:
-				poser(x, y, couleurObjet)
-			case e.scene.cases[y][x] == caseMur:
-				poser(x, y, couleurMurReduit)
-			case e.scene.decals[y][x] != "":
-				poser(x, y, couleurParticulier)
-			case e.scene.cases[y][x] == caseSol && pn.Eclairees[y+premiereLigneCarte-1][x]:
-				poser(x, y, couleurSolVu)
-			case e.scene.cases[y][x] == caseSol:
-				poser(x, y, couleurSolSouvenir)
-			}
-		}
-	}
-	jx, jy := pn.Joueur.X-1, pn.Joueur.Y-premiereLigneCarte
-	poser(jx+pn.Vue3D.Regard.X, jy+pn.Vue3D.Regard.Y, couleurRegard)
-	poser(jx, jy, couleurJoueur)
-	e.pixReduite, e.reduiteAJour = pix, false
-}
-
-// ordresAide : le rappel des touches, sous la carte réduite.
-func ordresAide(pn *ecrans.Panneau) []ordre {
-	return []ordre{{genre: ordreTexte, x: xCarteReduite, y: yCarteReduite + lignesCarte*coteCarteReduite + 24,
-		texte: pn.Vue3D.Aide, teinte: teinteGris}}
 }

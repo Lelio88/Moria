@@ -42,11 +42,14 @@ var mainsFS embed.FS
 // Poings, en pixels de rendu (largeur3D × hauteur3D) : la projection des poses de
 // mains/mains.py (POING_DROIT, POING_GAUCHE, POING_OBJET) ; à changer avec elles.
 const (
-	poingDroitX, poingDroitY   = 286.0, 159.0
-	poingGaucheX, poingGaucheY = 82.0, 153.0
-	poingObjetX, poingObjetY   = 140.0, 153.0
-	hautObjet                  = 60.0 // hauteur d'un objet montré par la main gauche
-	bandeMailles               = 3    // hauteur des rangs de mailles sur la manche (pixels)
+	poingDroitX, poingDroitY   = 492.0, 291.0
+	poingGaucheX, poingGaucheY = 140.0, 281.0
+	poingObjetX, poingObjetY   = 241.0, 281.0
+	// um : l'unité des gestes, un pixel de la vue d'origine (368 de large) ; les amplitudes
+	// des gestes s'y expriment et suivent la largeur de la vue.
+	um           = largeur3D / 368.0
+	hautObjet    = 60 * um // hauteur d'un objet montré par la main gauche
+	bandeMailles = 5       // hauteur des rangs de mailles sur la manche (pixels)
 )
 
 // piecesArmes : la pièce tenue en main droite pour chaque arme de la poupée (armesPoupee).
@@ -153,7 +156,7 @@ func (r *rendeur3D) dessinerMains(m mains3D) {
 	g := m.geste
 	if g.recul >= 0 {
 		s := math.Sin(math.Pi * g.recul)
-		bx, by = bx+6*s, by+18*s
+		bx, by = bx+6*um*s, by+18*um*s
 	}
 	race := m.poupee.Race
 	if race < 0 || race >= len(peauRace) {
@@ -175,11 +178,11 @@ func (m mains3D) balancement() (float64, float64) {
 	if m.niveau != ecrans.AnimationsCompletes {
 		return 0, 0
 	}
-	y := 1.5 * math.Sin(float64(m.image)*0.045)
+	y := 1.5 * um * math.Sin(float64(m.image)*0.045)
 	if m.marche < 0 {
 		return 0, y
 	}
-	return 6 * math.Sin(2*math.Pi*m.marche), y + 6*math.Abs(math.Sin(math.Pi*m.marche))
+	return 6 * um * math.Sin(2*math.Pi*m.marche), y + 6*um*math.Abs(math.Sin(math.Pi*m.marche))
 }
 
 // mainDroite : le bras, puis le poing et l'arme, qui tournent autour du poing pendant un coup.
@@ -196,13 +199,13 @@ func (r *rendeur3D) mainDroite(m mains3D, bx, by float64, te teinteMains, l [3]f
 		dx, dy, angle = dx+ax, dy+ay, da
 	case g.attaque >= 0: // à mains nues : un coup de poing droit devant
 		s := math.Sin(math.Pi * g.attaque)
-		dx, dy = dx-70*s, dy-30*s
+		dx, dy = dx-70*um*s, dy-30*um*s
 	case g.lancer >= 0:
 		s := math.Sin(math.Pi * g.lancer)
-		dx, dy, angle = dx-35*s, dy-28*s, -0.5*s
+		dx, dy, angle = dx-35*um*s, dy-28*um*s, -0.5*s
 	}
 	if g.changeArme >= 0 { // la main descend hors de la vue et remonte avec l'arme maniée
-		dy += 190 * plateau(g.changeArme)
+		dy += 190 * um * plateau(g.changeArme)
 	}
 	r.piece("bras-droit", dx, dy, 0, poingDroitX, poingDroitY, te, l)
 	r.piece(piecesArmes[arme], dx, dy, angle, poingDroitX, poingDroitY, te, l)
@@ -215,13 +218,13 @@ func coupDEpee(f float64) (dx, dy, da float64) {
 	switch {
 	case f < elan:
 		g := lisser(f / elan)
-		return 0, -10 * g, 0.35 * g
+		return 0, -10 * um * g, 0.35 * g
 	case f < coup:
 		g := lisser((f - elan) / (coup - elan))
-		return -90 * g, -10 + 30*g, 0.35 - 1.75*g
+		return -90 * um * g, um * (-10 + 30*g), 0.35 - 1.75*g
 	}
 	g := lisser((f - coup) / (1 - coup))
-	return -90 * (1 - g), 20 * (1 - g), -1.4 * (1 - g)
+	return -90 * um * (1 - g), 20 * um * (1 - g), -1.4 * (1 - g)
 }
 
 // mainGauche : le bras, la torche et sa flamme ; quand on utilise un objet, la torche
@@ -231,16 +234,16 @@ func (r *rendeur3D) mainGauche(m mains3D, fl, bx, by float64, te teinteMains, l 
 	montre := 0.0
 	if m.geste.objet >= 0 {
 		montre = plateau(m.geste.objet)
-		dy += 190 * montre // la torche et sa flamme sortent de la vue
+		dy += 190 * um * montre // la torche et sa flamme sortent de la vue
 	}
 	r.piece("bras-gauche", dx, dy, 0, poingGaucheX, poingGaucheY, te, l)
 	r.piece("torche", dx, dy, 0, poingGaucheX, poingGaucheY, te, l)
 	if t, ok := r.mains["torche"]; ok {
-		r.flamme(float64(t.sommet.X)+dx, float64(t.sommet.Y)+dy-2, fl, m.image)
+		r.flamme(float64(t.sommet.X)+dx, float64(t.sommet.Y)+dy-2*um, fl, m.image)
 	}
 	if img := r.images[m.geste.imageObjet]; img != nil && montre > 0 {
-		ox, oy := poingObjetX-bx, float64(hauteur3D)+40-85*montre+by // le poing qui tient l'objet
-		r.imageTournee(img, ox, oy-14, 0, hautObjet, l)
+		ox, oy := poingObjetX-bx, float64(hauteur3D)+(40-85*montre)*um+by // le poing qui tient l'objet
+		r.imageTournee(img, ox, oy-14*um, 0, hautObjet, l)
 		r.piece("main-objet", ox-poingObjetX, oy-poingObjetY, 0, poingObjetX, poingObjetY, te, l)
 	}
 }
@@ -395,13 +398,13 @@ func (r *rendeur3D) imageTournee(img *image.RGBA, cx, cy, angle, haut float64, l
 // flamme : trois couches (rouge, orange, cœur jaune) qui vacillent et dansent ; elle brille
 // d'elle-même. (cx, cy) est le bas de la flamme, posé sur l'étoupe de la torche.
 func (r *rendeur3D) flamme(cx, cy, fl float64, t int) {
-	danse := 2.5 * math.Sin(float64(t)*0.31)
+	danse := 2.5 * um * math.Sin(float64(t)*0.31)
 	for k, c := range couleursFlamme {
-		rx := 9.0 - 2.6*float64(k)
-		ry := (24.0 - 6.5*float64(k)) * fl
+		rx := (9.0 - 2.6*float64(k)) * um
+		ry := (24.0 - 6.5*float64(k)) * um * fl
 		col := [3]float32{float32(c[0]), float32(c[1]), float32(c[2])}
 		for y := int(cy - ry); y <= int(cy+rx); y++ {
-			for x := int(cx - rx - 3); x <= int(cx+rx+3); x++ {
+			for x := int(cx - rx - 3*um); x <= int(cx+rx+3*um); x++ {
 				dy := float64(y) + 0.5 - cy
 				h := ry
 				if dy > 0 {

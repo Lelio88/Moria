@@ -32,6 +32,7 @@ type Vue3D struct {
 	Regard Point  // sens du regard, en cases de l'écran : {0,-1} vers le haut de la carte
 	Niveau int    // niveau du donjon (le décor suit la profondeur)
 	Aide   string // rappel des touches, traduit
+	Nord   string // la lettre du nord sur la mini-carte, traduite
 }
 
 // vecteursRegard : le pas d'écran de chaque direction du cœur.
@@ -99,10 +100,10 @@ func (v *vuePartie) toucherVue3D(k Touche) bool {
 
 // vue3D : la vue première personne du dessin en cours (nil sur la carte).
 func (v *vuePartie) vue3D() *Vue3D {
-	if !v.enVue3D() {
+	if !v.enVue3D() || v.carteOuverte {
 		return nil
 	}
-	return &Vue3D{Regard: vecteursRegard[v.sens()], Niveau: v.p.Courant, Aide: v.aideVue3D()}
+	return &Vue3D{Regard: vecteursRegard[v.sens()], Niveau: v.p.Courant, Aide: v.aideVue3D(), Nord: v.a.texte("vue3d.nord")}
 }
 
 // pas : la direction absolue d'une action de déplacement du Remaster, depuis le regard

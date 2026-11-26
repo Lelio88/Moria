@@ -149,3 +149,29 @@ func TestVue3D_origine_fleches_absolues(t *testing.T) {
 		t.Errorf("hors vue 3D, la flèche déplace et oriente : regard %d", v.regard)
 	}
 }
+
+func TestCarte_m_ouvre_puis_referme(t *testing.T) {
+	v, c := vue3DDeTest(t)
+	c.touches = touches("x")
+	c.touches = append(c.touches, Touche{Car: 'M'})
+	v.enreg = rediffusion.Nouvelle(0, 0, jeu.Creation{}, "")
+	v.toucher(Touche{Car: 'm'})
+	if len(v.enreg.Commandes()) != 0 {
+		t.Error("ouvrir la carte ne joue aucune commande")
+	}
+	if v.carteOuverte {
+		t.Error("M referme la carte")
+	}
+	v.carteOuverte = true
+	v.redessiner()
+	pn := v.a.e.Panneau()
+	if pn.Vue3D != nil || pn.Carte == nil || pn.Carte.Titre != "Carte du niveau 1" ||
+		pn.Carte.Aide != "M ou Échap : revenir" || len(pn.Carte.Legende) == 0 {
+		t.Errorf("carte ouverte : vue %+v, carte %+v", pn.Vue3D, pn.Carte)
+	}
+	v.carteOuverte = false
+	v.redessiner()
+	if v.a.e.Panneau().Carte != nil || v.a.e.Panneau().Vue3D == nil {
+		t.Error("carte fermée : retour à la vue première personne")
+	}
+}

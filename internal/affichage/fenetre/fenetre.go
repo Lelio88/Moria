@@ -335,18 +335,20 @@ func (j *jeuEbiten) composer(dst *ebiten.Image) {
 	if j.vue.panneau != nil && !j.scene.finie(j.image) {
 		c = j.scene.calques(j.image)
 	}
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Translate(float64(c.decalage.x), float64(c.decalage.y))
-	dst.DrawImage(j.canevas, op)
-	if pn := j.vue.panneau; pn != nil && pn.Vue3D != nil {
-		j.r.dessiner(dst, []ordre{{genre: ordreRect, x: 0, y: cote, l: largeurCanevas, h: lignesCarte * cote,
-			teinte: teinteNoir}})
+	enVue3D := j.vue.panneau != nil && j.vue.panneau.Vue3D != nil
+	if !enVue3D { // en première personne, la vue couvre tout : ni texte, ni panneau
+		op := &ebiten.DrawImageOptions{}
+		op.GeoM.Translate(float64(c.decalage.x), float64(c.decalage.y))
+		dst.DrawImage(j.canevas, op)
+	}
+	if pn := j.vue.panneau; enVue3D {
 		var sc *scene
 		if !j.scene.finie(j.image) {
 			sc = &j.scene
 		}
 		j.r.dessiner(dst, j.v3d.dessiner(dst, j.image, c.decalage, sc, j.vue.rendu.Animations))
-		j.r.dessiner(dst, ordresAide(pn))
+		j.r.dessiner(dst, ordresHUD(&j.vue))
+		j.v3d.mini.dessiner(dst, j.r, &j.vue, &j.v3d.scene)
 	} else if pn != nil {
 		j.r.dessiner(dst, decaler(c.masques, c.decalage))
 		j.r.dessiner(dst, decaler(c.sprites, c.decalage))
@@ -354,18 +356,26 @@ func (j *jeuEbiten) composer(dst *ebiten.Image) {
 		j.r.dessiner(dst, decaler(c.effets, c.decalage))
 	}
 	if j.vue.panneau != nil {
+		y0, h := (premiereLigneCarte-1)*cote, lignesCarte*cote // la carte
+		hr := hautPanneau
+		if enVue3D { // la vue couvre tout le canevas
+			y0, h, hr = 0, hauteurCanevas, hauteurCanevas
+		}
 		if c.noir > 0 {
-			j.r.dessiner(dst, []ordre{{genre: ordreRect, x: 0, y: (premiereLigneCarte - 1) * cote,
-				l: largeurCanevas, h: lignesCarte * cote, teinte: teinteNoir, voile: float32(1 - c.noir)}})
+			j.r.dessiner(dst, []ordre{{genre: ordreRect, x: 0, y: y0,
+				l: largeurCanevas, h: h, teinte: teinteNoir, voile: float32(1 - c.noir)}})
 		}
 		if c.rougeur > 0 {
 			o := &ebiten.DrawImageOptions{}
 			b := j.rougeur.Bounds()
-			o.GeoM.Scale(float64(largeurCanevas)/float64(b.Dx()), float64(hautPanneau)/float64(b.Dy()))
+			o.GeoM.Scale(float64(largeurCanevas)/float64(b.Dx()), float64(hr)/float64(b.Dy()))
 			o.ColorScale.ScaleAlpha(float32(c.rougeur))
 			o.Filter = ebiten.FilterLinear
 			dst.DrawImage(j.rougeur, o)
 		}
+	}
+	if enVue3D { // ni panneau, ni curseur, ni bulles : l'interface est celle de hud.go
+		return
 	}
 	dst.DrawImage(j.couche, nil)
 	if j.dessine != 0 && j.image/periodeCurseur%2 == 0 {
@@ -400,7 +410,12 @@ func (j *jeuEbiten) redessiner() {
 	p := planifier(&j.vue)
 	j.r.dessiner(j.canevas, p.ordres)
 	j.curseur, j.zones = p.curseur, nil
-	if j.vue.panneau != nil {
+	if pn := j.vue.panneau; pn != nil && pn.Carte != nil { // carte du niveau : la légende remplace le panneau
+		j.r.dessiner(j.couche, ordresCarte(pn.Carte, pn.Poupee))
+		j.curseur = ordre{}
+		return
+	}
+	if j.vue.panneau != nil && j.vue.panneau.Vue3D == nil {
 		pp := planifierPanneau(j.vue.panneau, j.ihm)
 		j.r.dessiner(j.couche, pp.ordres)
 		j.zones = pp.zones

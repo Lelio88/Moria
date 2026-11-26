@@ -2,7 +2,7 @@
 
 Images **créées pour Moria** : aucune ressource extérieure. Les modèles 3D (poings, bras,
 torche, quinze armes) sont construits par [`mains.py`](./mains.py) à partir de formes simples,
-puis rendus par Blender en pixel art, à la taille réelle de la vue du jeu (368 × 184).
+puis rendus par Blender en pixel art, à la taille réelle de la vue du jeu (632 × 352).
 
 Chaque pièce `<nom>.png` s'accompagne de `<nom>-zones.png` : rouge = peau, vert = manche,
 que le jeu teinte selon la race, les gantelets et l'armure (`mains3d.go`). Un test vérifie

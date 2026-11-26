@@ -1,7 +1,7 @@
 """Mains du héros en première personne : modèles 3D et rendu en pixel art (Blender, sans fenêtre).
 
 Ce script construit, pour chaque pièce, une main droite serrant l'arme (ou le poing nu), ou une
-main gauche tenant la torche, puis la rend à la taille réelle de la vue du jeu (368 × 184 pixels,
+main gauche tenant la torche, puis la rend à la taille réelle de la vue du jeu (632 × 352 pixels,
 vue3d.go : largeur3D × hauteur3D) sur fond transparent. Le jeu l'agrandit avec la vue.
 
 Choix non évidents :
@@ -32,7 +32,7 @@ import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 
-LARGEUR, HAUTEUR = 368, 184
+LARGEUR, HAUTEUR = 632, 352
 OBJECTIF = 20.0  # mm, capteur 36 mm : demi-champ horizontal d'environ 42°
 
 # Couleurs (linéaires approchées, vue « Standard »).

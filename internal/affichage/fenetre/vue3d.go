@@ -5,6 +5,8 @@ import (
 	"image/draw"
 	"math"
 	"path"
+	"runtime"
+	"sync"
 
 	"github.com/Lelio88/moria/internal/ecrans"
 )
@@ -28,10 +30,14 @@ import (
 // Coordonnées : une case de carte (colonne 1..79, ligne 2..24 de l'écran) est la case (x, y)
 // de la scène, x = colonne-1, y = ligne-2 ; la caméra est au centre de sa case (+0,5).
 
-// Image de la vue, en pixels de rendu (agrandie quatre fois à l'écran : 1472 × 736).
+// Image de la vue, en pixels de rendu (agrandie quatre fois à l'écran : tout le canevas,
+// 2528 × 1408).
 const (
-	largeur3D  = 368
-	hauteur3D  = 184
+	largeur3D = 632
+	hauteur3D = 352
+	// focale3D : pixels de rendu par case à une case de distance, à la verticale ; liée à
+	// la largeur (et non à la hauteur) pour que changer le format de la vue ne l'étire pas.
+	focale3D   = largeur3D / 2
 	echelle3D  = 4
 	hautMurs   = 2.0  // en cases
 	hautYeux   = 0.62 // en cases
@@ -198,7 +204,7 @@ func (b base3D) projeter(x, y float64) (sx, tz float64, ok bool) {
 // hauteurEcran : la ligne (en pixels de rendu) d'un point à z cases au-dessus du sol, à la
 // profondeur tz.
 func hauteurEcran(z, tz float64) float64 {
-	return hauteur3D/2 + (hautYeux-z)*hauteur3D/tz
+	return hauteur3D/2 + (hautYeux-z)*focale3D/tz
 }
 
 func nouveauRendeur3D() (*rendeur3D, error) {
@@ -364,25 +370,30 @@ func (ra *rayon3D) ouvrirNuit(t float64) {
 // connue ; on y suit le rayon de gauche à droite. Une case jamais vue garde son sol et son
 // plafond, noyés dans la brume.
 func (r *rendeur3D) solPlafond(s *scene3D, d *decor) {
+	enParallele(hauteur3D, func(y int) { r.solLigne(s, d, y) })
+}
+
+// solLigne : une ligne de sol ou de plafond (les lignes sont indépendantes).
+func (r *rendeur3D) solLigne(s *scene3D, d *decor, y int) {
 	b := r.vue
 	h := float64(hauteur3D)
-	for y := range hauteur3D {
+	{
 		var dist float64
 		var surf *bande
 		var rep, numSurf int
 		gain := float32(1)
 		switch {
 		case float64(y) > h/2:
-			dist = hautYeux * h / (float64(y) - h/2)
+			dist = hautYeux * focale3D / (float64(y) - h/2)
 			surf, rep, numSurf = d.sol, dallesSol, surfaceSol
 		case float64(y) < h/2:
-			dist = (hautMurs - hautYeux) * h / (h/2 - float64(y))
+			dist = (hautMurs - hautYeux) * focale3D / (h/2 - float64(y))
 			surf, rep, numSurf, gain = d.plafond, 1, surfacePlafond, gainPlafon
 		default:
-			continue
+			return
 		}
 		if dist > portee3D {
-			continue
+			return
 		}
 		l := attenuer(r.lumiereA(dist), gain)
 		for x := range largeur3D {
@@ -429,22 +440,27 @@ func (r *rendeur3D) decalcomanie(nom string, u, v float64, cr, cg, cb uint8) (ui
 
 // murs : la colonne de mur que chaque rayon a touchée.
 func (r *rendeur3D) murs(s *scene3D, d *decor) {
+	enParallele(largeur3D, func(x int) { r.murColonne(s, d, x) })
+}
+
+// murColonne : la colonne de mur du rayon x (les colonnes sont indépendantes).
+func (r *rendeur3D) murColonne(s *scene3D, d *decor, x int) {
 	b := r.vue
 	h := float64(hauteur3D)
-	for x := range largeur3D {
+	{
 		ra := &r.rayons[x]
 		if ra.dist >= portee3D {
-			continue
+			return
 		}
 		br := r.brume(x, ra.dist)
 		if br < seuilBrume {
-			continue
+			return
 		}
 		cam01 := 2*float64(x)/largeur3D - 1
 		rx, ry := b.dirX+b.planX*cam01, b.dirY+b.planY*cam01
 		dist := max(ra.dist, 1e-3)
-		y0 := h/2 - (hautMurs-hautYeux)*h/dist
-		y1 := h/2 + hautYeux*h/dist
+		y0 := h/2 - (hautMurs-hautYeux)*focale3D/dist
+		y1 := h/2 + hautYeux*focale3D/dist
 		u := b.cam.x + dist*rx
 		if ra.cote == 0 {
 			u = b.cam.y + dist*ry
@@ -490,7 +506,7 @@ func (r *rendeur3D) sprites(s *scene3D) {
 
 // sprite dessine un sprite debout centré sur la colonne sx, à la profondeur tz.
 func (r *rendeur3D) sprite(sp sprite3D, sx, tz float64) {
-	taille := int(hauteur3D / tz * sp.taille)
+	taille := int(focale3D / tz * sp.taille)
 	img := r.images[sp.image]
 	if taille < 1 || (img == nil && sp.image != "") {
 		return
@@ -570,4 +586,21 @@ func suivreCamera(depuis, cible camera3D, debut, image int) camera3D {
 	da := math.Remainder(cible.angle-depuis.angle, 2*math.Pi)
 	return camera3D{x: depuis.x + (cible.x-depuis.x)*t, y: depuis.y + (cible.y-depuis.y)*t,
 		angle: depuis.angle + da*t}
+}
+
+// enParallele appelle f(i) pour i de 0 à n-1, réparti sur les processeurs. f ne doit écrire
+// que ce qui revient à i (une ligne, une colonne) : le résultat ne dépend pas du découpage.
+func enParallele(n int, f func(i int)) {
+	parts := min(runtime.NumCPU(), 8)
+	var wg sync.WaitGroup
+	for p := range parts {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := p; i < n; i += parts {
+				f(i)
+			}
+		}()
+	}
+	wg.Wait()
 }

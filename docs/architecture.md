@@ -209,10 +209,22 @@ compteur de nourriture (regles/04), ralentir la faim ralentirait aussi les monst
     niveaux. Le terminal est muet.
 - **Vue première personne** (toujours, en Remaster ; `ecrans/vue3d.go` pour les
   touches, `fenetre/vue3d.go` pour le rendu, `decors.go` pour les textures, `anim3d.go` pour les
-  animations, `mains3d.go` pour les mains) :
-  - lancer de rayons sur le processeur (368 × 184, agrandi quatre fois), à gauche de la zone
-    de la carte ; à droite, la carte réduite (joueur en blanc, regard en jaune) et le rappel
-    des touches (`Panneau.Vue3D`) ;
+  animations, `mains3d.go` pour les mains, `hud.go` pour l'interface, `ecrans/carte.go` pour
+  la carte) :
+  - lancer de rayons sur le processeur (632 × 352, agrandi quatre fois : tout le canevas) ;
+    sol, plafond et murs se calculent en parallèle, ligne par ligne et colonne par colonne
+    (`enParallele` : le résultat ne dépend pas du découpage ; `BenchmarkRendu3D`, environ
+    4 ms l'image). La focale est liée à la largeur (`focale3D`) : changer le format de la
+    vue ne l'étire pas ;
+  - par-dessus, l'interface (`hud.go`) : les messages en haut à gauche (la ligne en cours,
+    puis les trois précédentes qui s'estompent, `Panneau.Journal`), la mini-carte en haut à
+    droite (centrée sur le héros, tournée pour que le regard pointe vers le haut, par quarts
+    de tour ; tuiles de la carte pour l'escalier, le magasin, l'eau et la trappe ; monstres en
+    rouge, objets en or ; le nord sur le cadre), en bas la jauge des points de vie, la barre
+    d'état de l'original et le rappel des touches. Ni panneau, ni curseur, ni bulles ;
+  - **carte du niveau** (M, `Panneau.Carte`) : la vue de partie de l'original, en tuiles et
+    éclairée par la torche, avec titre, légende illustrée et touche de retour à la place du
+    panneau ; la partie est figée tant qu'elle est ouverte ;
   - la scène vient des tuiles de l'écran : on ne voit que ce que la carte montrerait. Une case
     jamais vue n'est ni mur ni sol connu : sol et plafond s'y prolongent dans une brume qui
     s'épaissit à chaque case traversée (rien n'y trahit la forme des lieux). Murs de deux cases de haut, yeux près du sol, sol à 2 × 2
