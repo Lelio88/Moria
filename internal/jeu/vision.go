@@ -20,6 +20,9 @@ func (p *Partie) decouvrir() {
 	pos := j.Position
 	p.eclairer(pos)
 	portee := j.NiveauXP + porteeBase
+	if p.estRace(RaceElfe) {
+		portee += bonusVueElfe
+	}
 	for _, d := range vecteurs[Bas:] {
 		cote := Position{Y: d.X, X: d.Y} // perpendiculaire à la direction
 		for k := 1; ; k++ {
@@ -35,6 +38,7 @@ func (p *Partie) decouvrir() {
 	if p.porteAnneau(anneauRayonX) {
 		p.rayonX(pos)
 	}
+	p.talentNain()
 }
 
 func (p *Partie) rayonX(pos Position) {

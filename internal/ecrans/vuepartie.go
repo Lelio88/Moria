@@ -420,9 +420,13 @@ func (v *vuePartie) fiche() {
 		e.Couleur(Blanc)
 		e.Ecrire("║")
 	}
-	e.GotoXY(40-len([]rune(j.Nom))/2, 3)
+	titre := j.Nom
+	if j.Race != jeu.RaceAucune { // Remaster : « Gimli, Nain Guerrier »
+		titre += ", " + v.a.raceEtClasse(j.Race, j.Classe)
+	}
+	e.GotoXY(40-len([]rune(titre))/2, 3)
 	e.Couleur(FondVert)
-	e.Ecrire(j.Nom)
+	e.Ecrire(tronquer(titre, 43))
 	e.Couleur(Blanc)
 	e.GotoXY(18, 5)
 	e.Ecrire("╠" + strings.Repeat("═", 21) + "╤" + strings.Repeat("═", 21) + "╣")

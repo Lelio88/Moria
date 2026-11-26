@@ -88,8 +88,15 @@ func (a *Application) afficherScores(surligne int) {
 	e.Ecrire("│")
 	e.GotoXY(34, y)
 	a.msg(msgTableScores)
+	var precisions []string
+	if a.r.Remaster() {
+		precisions = append(precisions, a.texte("regles.remaster"))
+	}
 	if a.r.Difficulte != reglages.DifficulteOrigine {
-		e.Ecrire(" (" + a.texte(langue.Cle("difficulte."+a.r.Difficulte)) + ")")
+		precisions = append(precisions, a.texte(langue.Cle("difficulte."+a.r.Difficulte)))
+	}
+	if len(precisions) > 0 {
+		e.Ecrire(" (" + strings.Join(precisions, ", ") + ")")
 	}
 	e.GotoXY(Colonnes, y)
 	e.Ecrire("│")
@@ -129,12 +136,21 @@ func (a *Application) ligneScore(s scores.Entree) string {
 	if a.pluriel(s.Or) {
 		t += a.texte("objet.s")
 	}
-	return t + a.texte(cleDOr)
+	t += a.texte(cleDOr)
+	if s.Race > 0 && s.Classe > 0 { // Remaster : la race et la classe du héros
+		t += "  " + a.raceEtClasse(jeu.Race(s.Race), jeu.Classe(s.Classe))
+	}
+	return tronquer(t, Colonnes-20)
+}
+
+// raceEtClasse : « Nain Guerrier ».
+func (a *Application) raceEtClasse(r jeu.Race, c jeu.Classe) string {
+	return a.texte(langue.Nom("race", int(r))) + " " + a.texte(langue.Nom("classe", int(c)))
 }
 
 // finDePartie reproduit 0x7364. Corrections : regles/05 B14 (la table de victoire ne
 // défile plus : elle commence ligne 5 comme pour une mort) et B10 (un abandon n'écrit rien).
-func (a *Application) finDePartie(nom string, fin jeu.Fin) error {
+func (a *Application) finDePartie(s scores.Entree, fin jeu.Fin) error {
 	e := a.e
 	e.ClrScr()
 	if fin.Cause == jeu.CauseVictoire {
@@ -152,7 +168,6 @@ func (a *Application) finDePartie(nom string, fin jeu.Fin) error {
 	}
 	rang := -1
 	if fin.Cause != jeu.CauseAbandon {
-		s := scores.Entree{Nom: nom, Niveau: fin.Niveau, Or: fin.Or, Cause: int(fin.Cause)}
 		a.table = a.table.Inserer(s)
 		if rang = a.table.Rang(s); rang >= 0 {
 			if err := a.table.Enregistrer(a.cheminScores()); err != nil {

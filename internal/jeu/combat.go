@@ -114,6 +114,9 @@ func (p *Partie) degatsDuJoueur() int {
 		d = p.g.Intn(j.NiveauXP*f/10+j.ClasseArme+1) + 1
 	}
 	d += p.sommeAnneaux(anneauDegats)
+	if p.estClasse(ClasseGuerrier) {
+		d += bonusDegatsGuerrie
+	}
 	if d < 0 {
 		d = 1
 	}
@@ -537,6 +540,7 @@ func (p *Partie) experienceDe(m *Monstre) int {
 // dernier écart au lieu d'un palier lu hors des données).
 func (p *Partie) gagnerExperience(xp int) {
 	j := &p.Joueur
+	xp += p.bonusXPHumain(xp)
 	if p.porteAmulette(amuletteExperience) {
 		p.cumulXP += float64(xp) / 5
 	}

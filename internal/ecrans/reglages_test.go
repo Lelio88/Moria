@@ -20,7 +20,15 @@ func lancerAvecReglages(t *testing.T, dir, code string, k []Touche) *consoleDeTe
 	}
 	c := &consoleDeTest{touches: k}
 	app := NouvelleApplication(c, cat, filepath.Join(dir, "scores.json"), func() uint32 { return 42 })
-	app.AvecReglages(filepath.Join(dir, "r.json"))
+	chemin := filepath.Join(dir, "r.json")
+	if _, err := os.Stat(chemin); os.IsNotExist(err) { // les séquences de touches de l'original
+		r := reglages.ParDefaut()
+		r.Langue, r.Regles = code, reglages.ReglesOrigine
+		if err := r.Enregistrer(chemin); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app.AvecReglages(chemin)
 	if err := app.Lancer(); err != nil {
 		t.Fatal(err)
 	}

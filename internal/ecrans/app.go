@@ -1,6 +1,7 @@
 package ecrans
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"unicode"
@@ -50,7 +51,7 @@ func (a *Application) AvecReglages(chemin string) {
 }
 
 // cheminScores : fichier de la table de la difficulté choisie.
-func (a *Application) cheminScores() string { return scores.CheminPour(a.chemin, a.r.Difficulte) }
+func (a *Application) cheminScores() string { return scores.CheminPour(a.chemin, a.r.CodeScores()) }
 
 // chargerTable lit la table de la difficulté choisie.
 func (a *Application) chargerTable() error {
@@ -188,17 +189,24 @@ func (a *Application) jouer() error {
 	if a.quitter {
 		return nil
 	}
+	race, classe := jeu.RaceAucune, jeu.ClasseAucune
+	if a.r.Remaster() {
+		race = jeu.Race(a.choisir("creation.race", "race", jeu.NbRaces))
+		classe = jeu.Classe(a.choisir("creation.classe", "classe", jeu.NbClasses))
+	}
 	c := a.creer(nom)
 	if a.quitter {
 		return nil
 	}
 	c.Difficulte = a.r.DifficulteDeJeu()
+	c.Race, c.Classe = race, classe
 	p := jeu.NouvellePartie(hasard.Nouveau(a.graine()), c)
 	a.e.ClrScr()
 	vp := &vuePartie{a: a, p: p, de: hasard.Nouveau(a.graine())}
 	vp.boucle()
 	if fin, ok := p.Terminee(); ok && !a.quitter {
-		return a.finDePartie(nom, fin)
+		return a.finDePartie(scores.Entree{Nom: nom, Niveau: fin.Niveau, Or: fin.Or, Cause: int(fin.Cause),
+			Race: int(race), Classe: int(classe)}, fin)
 	}
 	return nil
 }
@@ -289,6 +297,32 @@ func (a *Application) repartir(nom string) (jeu.Creation, bool) {
 		a.encore()
 	}
 	return jeu.Creation{}, false
+}
+
+// choisir montre les n choix d'une liste (race, classe) avec leurs caractéristiques et leur
+// talent, et rend le numéro choisi (1..n) ; 1 si le terminal est perdu.
+func (a *Application) choisir(titre langue.Cle, liste string, n int) int {
+	e := a.e
+	for !a.quitter {
+		e.ClrScr()
+		e.GotoXY(10, 3)
+		e.Ecrire(a.texte(titre))
+		for i := 1; i <= n; i++ {
+			y := 3 + 3*i
+			e.GotoXY(10, y)
+			e.Ecrire(fmt.Sprintf("%d   %-10s %s", i, a.texte(langue.Nom(liste, i)),
+				a.texte(langue.Cle(fmt.Sprintf("%s.%d.stats", liste, i)))))
+			e.GotoXY(14, y+1)
+			e.Ecrire(a.texte(langue.Cle(fmt.Sprintf("%s.%d.talent", liste, i))))
+		}
+		e.GotoXY(10, 22)
+		e.Ecrire(a.texte("creation.choix"))
+		k := a.touche()
+		if c := int(k.Car - '0'); k.Speciale == Aucune && c >= 1 && c <= n {
+			return c
+		}
+	}
+	return 1
 }
 
 func (a *Application) reste(n int) {

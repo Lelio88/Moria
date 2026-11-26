@@ -56,6 +56,7 @@ type Partie struct {
 	tues              [NbEspeces + 1]int        // tableau de chasse (ds:B9F5)
 	cumulXP           float64                   // reste du bonus de l'amulette d'expérience
 	diff              Difficulte                // leviers de difficulté (PreReglageOrigine par défaut)
+	resteXPHumain     int                       // centièmes d'expérience du talent Ambitieux
 }
 
 // NouvellePartie reproduit 0x48B7 : création du héros, niveau 1, placement (0xEED5).
@@ -65,6 +66,9 @@ func NouvellePartie(g *hasard.Generateur, c Creation) *Partie {
 	p.kitDeDepart()
 	p.entrer(1)
 	p.tirerApparences()
+	if c.Remaster() {
+		p.equipementDeClasse()
+	}
 	p.poserUniques()
 	p.Joueur.Position = p.positionDeDepart()
 	p.avancer()

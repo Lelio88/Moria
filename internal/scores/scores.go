@@ -8,7 +8,8 @@
 // est un fichier JSON lisible, et une case vide est simplement absente.
 //
 // Chaque difficulté a sa table (CheminPour) : la table d'origine garde son fichier, les
-// autres en prennent un suffixé du code de la difficulté (scores-facile.json…).
+// autres en prennent un suffixé du code de la difficulté (scores-facile.json…), et les
+// règles Remaster de même (scores-remaster.json, scores-remaster-facile.json…).
 //
 // Exemple :
 //
@@ -38,7 +39,9 @@ type Entree struct {
 	Nom    string `json:"nom"`
 	Niveau int    `json:"niveau"`
 	Or     int    `json:"or"`
-	Cause  int    `json:"cause"` // 1..35 = monstre, sinon lettre de l'original
+	Cause  int    `json:"cause"`            // 1..35 = monstre, sinon lettre de l'original
+	Race   int    `json:"race,omitempty"`   // jeu.Race (Remaster), 0 en Origine
+	Classe int    `json:"classe,omitempty"` // jeu.Classe (Remaster), 0 en Origine
 }
 
 // Table est la liste triée des meilleures parties (au plus Taille entrées).

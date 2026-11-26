@@ -5,7 +5,7 @@ Résolvez les problèmes sans introduire de régression ni de dette technique ar
 ## I. Finalité
 
 **Application** : Moria — remaster en Go du rogue-like DOS français *Moria* v4.1.1 (AJM86, Turbo Pascal) : 15 niveaux de labyrinthe, or à remonter, Silmaril à reprendre à Morgoth.
-**Objectif** : rejouer le jeu d'origine **à l'identique dans ses règles**, bugs corrigés, avec ce qu'un remaster apporte : réglages, remappage des touches, langues, difficulté, puis graphismes en fenêtre. Un seul exécutable sans installation (Windows, Linux, macOS).
+**Objectif** : deux règles de jeu. **Remaster** (par défaut) : le jeu d'origine enrichi de races, classes et talents ; **Origine 1986** : le jeu d'origine **à l'identique dans ses règles**, bugs corrigés. Autour : réglages, remappage des touches, langues, difficulté, fenêtre animée. Un seul exécutable sans installation (Windows, Linux, macOS).
 
 ## II. Architecture
 
@@ -35,7 +35,7 @@ Topologie rapide :
 
 ## IV. Garde-Fous non négociables
 
-1. **Règles exactes de l'original.** Toute règle de jeu s'appuie sur une fiche de `docs/regles/` (formule, adresse). Un écart n'est permis que pour **corriger un bug** (consigné dans la fiche et dans `docs/bugs-corriges.md`) ou comme **option de difficulté non choisie par défaut**. Le préréglage par défaut est le jeu d'origine. Aucune option « mode bugs d'origine ».
+1. **Règles tracées, Origine exacte.** Toute règle de jeu s'appuie sur une fiche de `docs/regles/` (formule, adresse ; les règles propres au remaster dans `07-races-classes.md`). En **Origine 1986**, aucun écart sauf **correction de bug** (fiche + `docs/bugs-corriges.md`) ou **option de difficulté** : une partie Origine rejoue l'original graine pour graine, sans un tirage de plus. Les règles **Remaster** (défaut) ne s'ajoutent que par race, classe ou talent, jamais en modifiant le chemin Origine. Aucune option « mode bugs d'origine ».
 2. **Cœur pur.** `internal/jeu` n'importe ni affichage, ni `os`, ni horloge, ni `math/rand` : tout l'aléa passe par `internal/hasard`, toute entrée par des commandes, toute sortie par l'état et des événements. Une partie = une graine + une suite de commandes.
 3. **Dépendances à sens unique** : affichages → cœur, jamais l'inverse ; le cœur ignore tcell et Ebitengine.
 4. **Aucun texte joueur en dur** dans le code : clés de messages résolues par `internal/langue` (français d'origine, autres langues traduites).
@@ -80,6 +80,7 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 | Modification | Fichier à mettre à jour |
 |---|---|
 | Règle d'origine établie, corrigée ou vérifiée en jeu | Fiche concernée de `docs/regles/` |
+| Race, classe ou talent ajouté ou rééquilibré | `docs/regles/07-races-classes.md` |
 | Bug de l'original corrigé | `docs/bugs-corriges.md` + section « Bugs » de la fiche |
 | Nouveau paquet ou changement de couplage | `docs/architecture.md` + § II |
 | Nouvelle option (réglage, difficulté, langue, touche) | `docs/architecture.md` § Réglages |
@@ -89,5 +90,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : événements du cœur, animations de la carte, lumière de torche, filtre cathodique, réglages Animations et Cathodique.
-- **Focus immédiat** : son (bruitages branchés sur les événements, musiques libres à choisir à l'écoute), puis rediffusions et défi du jour, vue première personne.
+- **Dernier focus** : règles Remaster (races, classes, talents, arme en main) et Origine 1986, scores séparés ; logo (Silmaril) ; textes datés réécrits.
+- **Focus immédiat** : inventaire en poupée (glisser l'équipement sur le personnage), puis son, rediffusions et défi du jour, vue première personne.

@@ -64,6 +64,8 @@ type Joueur struct {
 	paralysie       int // tours restants sans commande (ds:B91A), 0 = libre
 	ralenti         int // tours restants de ralentissement (ds:B91C)
 	TenuParHuorn    bool
+	Race            Race   // RaceAucune en mode Origine
+	Classe          Classe // ClasseAucune en mode Origine
 }
 
 // CA est la classe d'armure affichée (ds:B880 = armure + heaume).
@@ -96,6 +98,9 @@ type Creation struct {
 	Force, Dex int
 	// Difficulte : leviers du remaster ; la valeur zéro donne le jeu d'origine.
 	Difficulte Difficulte
+	// Race et Classe (races.go) : toutes deux nulles pour le mode Origine.
+	Race   Race
+	Classe Classe
 }
 
 // Caracteristiques renvoie Force, Dextérité et Intelligence de la création.
@@ -110,6 +115,9 @@ func (c Creation) Caracteristiques() (force, dex, intel int) {
 // B13 : l'original ne contrôlait rien (Int négative, héros fou au premier tour) ; chaque
 // caractéristique doit être entre 3 et 18.
 func (c Creation) Valide() bool {
+	if !c.raceEtClasseValides() {
+		return false
+	}
 	f, d, i := c.Caracteristiques()
 	for _, v := range []int{f, d, i} {
 		if v < minCaracteristique || v > maxCaracteristique {
@@ -129,5 +137,6 @@ func nouveauJoueur(c Creation) Joueur {
 		Doigts: doigtsDepart, compteRegen: regenDepart,
 	}
 	j.activer(EffetSoif, soifDepart)
+	j.appliquerRaceEtClasse(c.Race, c.Classe)
 	return j
 }

@@ -38,9 +38,10 @@ func (a *Application) reglages() error {
 			{a.texte("reglages.details"), a.texte(cleOuiNon(a.r.Details))},
 			{a.texte("reglages.animations"), a.texte(langue.Cle("animations." + a.r.Animations))},
 			{a.texte("reglages.cathodique"), a.texte(cleOuiNon(a.r.Cathodique))},
+			{a.texte("reglages.regles"), a.texte(langue.Cle("regles." + a.r.Regles))},
 		}
 		for i, l := range lignes {
-			e.GotoXY(colReglages, 8+2*i)
+			e.GotoXY(colReglages, 7+2*i) // huit réglages au-dessus de la ligne d'aide
 			e.Ecrire(fmt.Sprintf("%d   %-14s: %s", i+1, l[0], l[1]))
 		}
 		a.aideReglages("reglages.aide")
@@ -66,6 +67,8 @@ func (a *Application) reglages() error {
 			r := a.r
 			r.Cathodique = !r.Cathodique
 			err = a.enregistrer(r)
+		case '8':
+			err = a.basculerRegles()
 		default:
 			return nil
 		}
@@ -74,6 +77,25 @@ func (a *Application) reglages() error {
 		}
 	}
 	return nil
+}
+
+// basculerRegles passe de Remaster à Origine 1986 et inversement ; comme pour la
+// difficulté, la table des scores des nouvelles règles est lue d'abord.
+func (a *Application) basculerRegles() error {
+	r := a.r
+	r.Regles = reglages.ReglesOrigine
+	if !a.r.Remaster() {
+		r.Regles = reglages.ReglesRemaster
+	}
+	t, err := scores.Charger(scores.CheminPour(a.chemin, r.CodeScores()))
+	if err != nil {
+		a.aideReglages("reglages.scores_illisibles")
+		a.e.GotoXY(65, Lignes)
+		a.encore()
+		return nil
+	}
+	a.table = t
+	return a.enregistrer(r)
 }
 
 // suivant : le code qui suit c dans codes, en revenant au premier.
@@ -195,7 +217,7 @@ func (a *Application) reglerDifficulte() error {
 	r.Difficulte = reglages.Difficultes[i]
 	// La table de la nouvelle difficulté est lue avant d'enregistrer le choix : illisible,
 	// elle est signalée et la difficulté ne change pas (le jeu doit pouvoir redémarrer).
-	t, err := scores.Charger(scores.CheminPour(a.chemin, r.Difficulte))
+	t, err := scores.Charger(scores.CheminPour(a.chemin, r.CodeScores()))
 	if err != nil {
 		e.GotoXY(colReglages, ligneAideReglage)
 		e.Ecrire(a.texte("reglages.scores_illisibles"))

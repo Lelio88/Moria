@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Lelio88/moria/internal/langue"
+	"github.com/Lelio88/moria/internal/reglages"
 	"github.com/Lelio88/moria/internal/scores"
 )
 
@@ -56,6 +57,22 @@ func touches(s string, speciales ...Speciale) []Touche {
 }
 
 func lancer(t *testing.T, chemin string, k []Touche) *consoleDeTest {
+	t.Helper()
+	cat, err := langue.Charger("fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &consoleDeTest{touches: k}
+	app := NouvelleApplication(c, cat, chemin, func() uint32 { return 42 })
+	app.r.Regles = reglages.ReglesOrigine // les séquences de touches de l'original
+	if err := app.Lancer(); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// lancerRemaster : comme lancer, avec les règles du remaster (choix de race et de classe).
+func lancerRemaster(t *testing.T, chemin string, k []Touche) *consoleDeTest {
 	t.Helper()
 	cat, err := langue.Charger("fr")
 	if err != nil {
@@ -180,5 +197,46 @@ func TestReglages_changer_de_langue(t *testing.T) {
 	}
 	if !c.vu("1   Langue        : Français") || !c.vu("2  English") || !c.vu("1   Language      : English") {
 		t.Fatal("le menu passe en anglais après le choix")
+	}
+}
+
+func TestRemaster_race_classe_et_scores(t *testing.T) {
+	dir := t.TempDir()
+	chemin := filepath.Join(dir, "scores.json")
+	var k []Touche
+	k = append(k, touches("J")...)
+	k = append(k, touches("Gimli", Entree)...)
+	k = append(k, touches("x2")...) // une touche hors liste est ignorée, puis Nain
+	k = append(k, touches("1")...)  // Guerrier
+	k = append(k, touches("o")...)
+	k = append(k, touches("c")...) // fiche de personnage
+	k = append(k, Touche{Car: ' '})
+	k = append(k, Touche{Car: ctrlS}, Touche{Car: 'o'}, Touche{Car: ' '})
+	k = append(k, touches("F")...)
+	c := lancerRemaster(t, chemin, k)
+	for _, l := range []string{"Choisissez votre race :", "2   Nain       +2 Force, +3 PV, -2 Dextérité",
+		"Nyctalope : voit 3 cases plus loin.", "Choisissez votre classe :", "Gimli, Nain Guerrier",
+		"Table des scores (Remaster)", "Nain Guerrier"} {
+		if !c.vu(l) {
+			t.Errorf("absent : %q", l)
+		}
+	}
+	tab, err := scores.Charger(filepath.Join(dir, "scores-remaster.json"))
+	if err != nil || len(tab) != 1 || tab[0].Race != 2 || tab[0].Classe != 1 {
+		t.Fatalf("table remaster %+v, %v", tab, err)
+	}
+	if origine, _ := scores.Charger(chemin); len(origine) != 0 {
+		t.Error("une partie Remaster n'entre pas dans la table d'origine")
+	}
+}
+
+func TestReglages_regles_remaster_ou_origine(t *testing.T) {
+	dir := t.TempDir()
+	c := lancerAvecReglages(t, dir, "fr", touches("R8xF"))
+	if !c.vu("8   Règles        : Origine 1986") || !c.vu("8   Règles        : Remaster") {
+		t.Fatal("réglage des règles absent ou non basculé")
+	}
+	if r := reglages.Charger(filepath.Join(dir, "r.json")); !r.Remaster() || r.CodeScores() != "remaster" {
+		t.Fatalf("règles enregistrées : %+v", r)
 	}
 }

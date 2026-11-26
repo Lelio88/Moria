@@ -160,7 +160,7 @@ func (p *Partie) sauve(anneau int) bool {
 }
 
 func (p *Partie) sauveParLaChance() bool {
-	return p.porteAmulette(amuletteChance) && p.g.Reel() <= chanceSauve
+	return (p.porteAmulette(amuletteChance) || p.estRace(RaceHobbit)) && p.g.Reel() <= chanceSauve
 }
 
 // declencherPiege : 4 + 4 × (1d5 − 1) dégâts, deux fois au niveau 15 ; le piège disparaît.

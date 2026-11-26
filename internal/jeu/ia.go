@@ -177,6 +177,8 @@ func (p *Partie) pasDuMonstre(m *Monstre) bool {
 		}
 	case m.Fuite:
 		dy, dx = -dy, -dx
+	case p.perdLaTrace(m):
+		dy, dx = p.g.Intn(3)-1, p.g.Intn(3)-1
 	}
 	q, ok := p.chemin(m, dy, dx)
 	if !ok {

@@ -14,7 +14,9 @@
 //     donne pas ces informations ; le terminal l'ignore ;
 //   - Animations : complètes (par défaut), réduites (ni tremblement, ni éclat, ni
 //     vacillement de la torche) ou aucune ; fenêtre seulement ;
-//   - Cathodique : filtre « écran cathodique » de la fenêtre, désactivé par défaut.
+//   - Cathodique : filtre « écran cathodique » de la fenêtre, désactivé par défaut ;
+//   - Regles : Remaster (par défaut : races, classes et talents) ou Origine 1986 (le jeu
+//     exact). Chaque règle a ses tables de scores.
 //
 // Un fichier absent, illisible ou incohérent donne les réglages par défaut pour ce qu'il
 // a de faux, qui reproduisent le jeu d'origine (préréglage Origine, touches d'origine).
@@ -46,6 +48,12 @@ const (
 // Difficultes : codes des difficultés, dans l'ordre du menu.
 var Difficultes = []string{DifficulteOrigine, DifficulteFacile, DifficulteDifficile, DifficultePerso}
 
+// Codes des règles du jeu.
+const (
+	ReglesRemaster = "remaster"
+	ReglesOrigine  = "origine"
+)
+
 // Codes des niveaux d'animation, dans l'ordre du menu.
 const (
 	AnimationsCompletes = "completes"
@@ -75,12 +83,13 @@ type Reglages struct {
 	Details    bool              `json:"details,omitempty"`
 	Animations string            `json:"animations,omitempty"`
 	Cathodique bool              `json:"cathodique,omitempty"`
+	Regles     string            `json:"regles,omitempty"`
 }
 
 // ParDefaut renvoie les réglages du jeu d'origine.
 func ParDefaut() Reglages {
 	return Reglages{Langue: "fr", Difficulte: DifficulteOrigine, Perso: jeu.PreReglageOrigine,
-		Affichage: AffichageFenetre, Animations: AnimationsCompletes}
+		Affichage: AffichageFenetre, Animations: AnimationsCompletes, Regles: ReglesRemaster}
 }
 
 // Charger lit les réglages ; à défaut de fichier lisible, les réglages par défaut.
@@ -104,6 +113,9 @@ func (r Reglages) normalises() Reglages {
 	if !connue(r.Affichage, Affichages) {
 		r.Affichage = AffichageFenetre
 	}
+	if r.Regles != ReglesOrigine {
+		r.Regles = ReglesRemaster
+	}
 	if !connue(r.Animations, NiveauxAnimations) {
 		r.Animations = AnimationsCompletes
 	}
@@ -119,6 +131,21 @@ func connue(code string, codes []string) bool {
 		}
 	}
 	return false
+}
+
+// Remaster dit si les règles du remaster (races, classes, talents) s'appliquent.
+func (r Reglages) Remaster() bool { return r.Regles != ReglesOrigine }
+
+// CodeScores : le code de la table des scores des règles et de la difficulté choisies
+// (vide ou « origine » : la table du jeu d'origine ; « remaster », « remaster-facile »…).
+func (r Reglages) CodeScores() string {
+	if !r.Remaster() {
+		return r.Difficulte
+	}
+	if r.Difficulte == DifficulteOrigine || r.Difficulte == "" {
+		return ReglesRemaster
+	}
+	return ReglesRemaster + "-" + r.Difficulte
 }
 
 // DifficulteDeJeu renvoie les leviers de la difficulté choisie.

@@ -103,9 +103,11 @@ func (p *Partie) utiliserBaguette(o *Objet, d Direction) {
 			p.effetSurMonstre(o, m)
 		}
 	}
-	if o.Valeur > 0 {
+	switch {
+	case p.chargeEpargnee():
+	case o.Valeur > 0:
 		o.Valeur--
-	} else {
+	default:
 		o.Valeur++
 	}
 }
@@ -326,7 +328,11 @@ func (p *Partie) lancer(o *Objet, d Direction) {
 		return
 	}
 	p.evenement(Evenement{Type: EvProjectile, De: j.Position, Vers: m.Position, Valeur: int(o.Categorie)})
-	if p.g.Reel() >= float64(j.NiveauXP+j.Dex-m.Niveau-dist)/50+0.4 {
+	tir := float64(j.NiveauXP+j.Dex-m.Niveau-dist)/50 + 0.4
+	if p.estClasse(ClasseRodeur) {
+		tir += bonusTirRodeur
+	}
+	if p.g.Reel() >= tir {
 		p.evenement(Evenement{Type: EvRate, Vers: m.Position, Monstre: true, Apparence: m.Apparence})
 		if j.A(EffetAveugle) {
 			p.msg(msgLoupezAveugle)

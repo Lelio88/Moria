@@ -141,3 +141,28 @@ func TestAffichage(t *testing.T) {
 		t.Error("par défaut, le jeu s'ouvre en fenêtre")
 	}
 }
+
+func TestCodeScores_regles_et_difficulte(t *testing.T) {
+	tests := []struct {
+		name               string
+		regles, difficulte string
+		want               string
+	}{
+		{name: "origine_normale", regles: ReglesOrigine, difficulte: DifficulteOrigine, want: DifficulteOrigine},
+		{name: "origine_facile", regles: ReglesOrigine, difficulte: DifficulteFacile, want: DifficulteFacile},
+		{name: "remaster_normale", regles: ReglesRemaster, difficulte: DifficulteOrigine, want: "remaster"},
+		{name: "remaster_difficile", regles: ReglesRemaster, difficulte: DifficulteDifficile, want: "remaster-difficile"},
+		{name: "remaster_par_defaut", regles: "", difficulte: DifficulteOrigine, want: "remaster"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := Reglages{Regles: tt.regles, Difficulte: tt.difficulte}
+			if got := r.CodeScores(); got != tt.want {
+				t.Errorf("CodeScores = %q, attendu %q", got, tt.want)
+			}
+		})
+	}
+	if !ParDefaut().Remaster() {
+		t.Error("le remaster est la règle par défaut")
+	}
+}
