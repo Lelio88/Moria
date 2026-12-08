@@ -91,5 +91,5 @@ pwsh -File _outils/pilote-fenetre.ps1 start <dossier>|keys|key|ctrl|shot <png>|s
 
 ## VIII. Contexte de Session
 
-- **Dernier focus** : vue première personne (brume, animations, mains du héros) ; usure de l'équipement du remaster, réparée chez les marchands des niveaux 1, 5 et 10.
-- **Focus immédiat** : retours de jeu sur la vue première personne et l'équilibre de l'usure ; glyphes manquants de la police (Œ).
+- **Dernier focus** : refonte du Remaster (deux éditions, vue FPS plein écran, ZQSD, interface, inventaire, menus animés, tutoriel) ; mains 3D rendues par Blender.
+- **Focus immédiat** : issue n° 1 — icônes par type, rappel des touches, glyphe Œ, vérifications en jeu (dont l'Origine au terminal).
