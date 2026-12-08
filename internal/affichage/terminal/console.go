@@ -45,16 +45,24 @@ var styles = [...]tcell.Style{
 	ecrans.FondVert:  tcell.StyleDefault.Foreground(tcell.ColorWhite).Background(tcell.ColorGreen).Bold(true),
 }
 
-// Montrer recopie l'écran en mémoire dans le terminal.
+// marges : décalage (colonnes, lignes) qui centre l'écran 80 × 25 dans un terminal de
+// largeur × hauteur ; nul quand le terminal est trop petit (l'écran reste en haut à gauche).
+func marges(largeur, hauteur int) (int, int) {
+	return max((largeur-ecrans.Colonnes)/2, 0), max((hauteur-ecrans.Lignes)/2, 0)
+}
+
+// Montrer recopie l'écran en mémoire au centre du terminal ; le reste est noir.
 func (c *TCell) Montrer(e *ecrans.Ecran) {
+	c.s.Clear() // les marges changent quand la fenêtre est redimensionnée
+	dx, dy := marges(c.s.Size())
 	for y := 1; y <= ecrans.Lignes; y++ {
 		for x := 1; x <= ecrans.Colonnes; x++ {
 			k := e.Case(x, y)
-			c.s.SetContent(x-1, y-1, k.Car, nil, styles[k.Couleur])
+			c.s.SetContent(dx+x-1, dy+y-1, k.Car, nil, styles[k.Couleur])
 		}
 	}
 	x, y := e.Curseur()
-	c.s.ShowCursor(x-1, y-1)
+	c.s.ShowCursor(dx+x-1, dy+y-1)
 	c.s.Show()
 }
 
